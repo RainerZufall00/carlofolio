@@ -1,0 +1,31 @@
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.audit-venv/
+
+# --- Databases (persisted in the Docker volume, never in git) ---
+*.db
+*.sqlite
+*.sqlite3
+backend/data/
+
+# --- Node / Frontend ---
+node_modules/
+frontend/build/
+frontend/dist/
+*.tsbuildinfo
+
+# --- Editors / OS / Tooling ---
+.DS_Store
+.vscode/
+.idea/
+.antigravitycli/
+*.log
