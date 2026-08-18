@@ -29,6 +29,7 @@ carlofolio/
 │   └── engine.py            # ETF calculation logic using yfinance
 └── frontend/
     ├── Dockerfile           # Node build stage + Nginx serving stage
+    ├── nginx.conf           # SPA routing, /api proxy and security headers
     ├── package.json         # React dependencies
     ├── tsconfig.json        # TypeScript configuration
     ├── vite.config.ts       # Vite configuration
@@ -61,9 +62,30 @@ The application uses SQLite as the database. The file `etf_tracker.db` is stored
 The application is hardened for public VPS deployment:
 - **Non-Root Execution**: The backend container runs securely as a restricted non-root user (`appuser`).
 - **Automatic Volume Permissions**: To prevent `readonly database` errors when mounting existing SQLite volumes created by root, an `entrypoint.sh` script runs as root at startup to correct the volume's ownership (`chown`), and then uses `gosu` to drop privileges to `appuser` before starting the application.
-- **Environment Variables**: Sensitive data (`SECRET_KEY`, admin credentials) is moved to a `.env` file.
-- **JWT Security**: `SECRET_KEY` is mandatory for production.
-- **Default Credentials**: The initial admin password can be set via `INITIAL_ADMIN_PASSWORD` during the first container start.
+- **Environment Variables**: Sensitive data (`SECRET_KEY`, `SETUP_TOKEN`) is moved to a `.env` file (mode `600`).
+- **Local authentication only**: Username + password -> JWT. Proxy-header authentication
+  (`Remote-User` / `X-Forwarded-User`) was **removed on purpose** — it trusted a client-supplied
+  header with no trusted-proxy check, which allowed unauthenticated admin impersonation.
+  Do not reintroduce it without a shared secret or source-IP allow-list plus header stripping at
+  every proxy hop.
+- **JWT Security**: `SECRET_KEY` is mandatory and must be at least 32 characters. The backend
+  **refuses to start** without it — there is no insecure fallback key.
+- **No default credentials**: Every account creation path (`/setup`, `/admin/users`,
+  `/parent/grandparents`) requires an explicit password. `"********"` is only a "leave unchanged"
+  sentinel on update forms and is rejected as a new password.
+- **Guarded first-run setup**: `POST /setup` requires the out-of-band `SETUP_TOKEN` header
+  (`X-Setup-Token`). Without `SETUP_TOKEN` in the environment the endpoint is disabled, so an empty
+  user table (wiped volume, fresh deploy) cannot be claimed by the first visitor from the internet.
+- **No public API docs**: `/docs`, `/redoc` and `/openapi.json` are disabled unless `ENABLE_DOCS=true`.
+- **Security headers**: `frontend/nginx.conf` sets HSTS, CSP, `X-Frame-Options`, `nosniff`,
+  `Referrer-Policy` and `Permissions-Policy` on every response.
+- **Sync route handlers**: all routes and dependencies are plain `def`, never `async def`. They do
+  blocking work (SQLAlchemy, bcrypt, `requests` to Yahoo), and FastAPI only offloads *sync* handlers
+  to a threadpool — an `async def` handler blocks the single event loop for every other user.
+  Measured: 20 concurrent logins stalled unrelated requests for 5+ seconds before this was fixed.
+  Rate limiting still belongs at the reverse proxy (`limit_req` / Pangolin), and the app runs a
+  single uvicorn worker on purpose — extra workers would contend on the SQLite file and re-run the
+  startup recalculation per worker.
 - **Volume Isolation**: In production, only the database directory is mounted as a volume.
 
 ## 6. Calculation Logic & API Reliability (v3.2 Update)
@@ -78,7 +100,9 @@ To deploy CarloFolio to a VPS (e.g., via Nginx Reverse Proxy):
 Copy `backend/`, `frontend/`, `docker-compose.yml`, and `.env.example` (rename to `.env`).
 
 ### 2. Configuration (`.env`)
-Set `SECRET_KEY`, `INITIAL_ADMIN_PASSWORD`, and `PUBLIC_URL_API` (e.g., `https://portfolio.yourdomain.com/api`).
+Set `SECRET_KEY` (mandatory, `openssl rand -hex 32`) and `PUBLIC_URL_API`
+(e.g., `https://portfolio.yourdomain.com/api`). For the very first start, also set `SETUP_TOKEN`
+(`openssl rand -hex 16`); remove it again once the admin account exists. Run `chmod 600 .env`.
 
 ### 3. Nginx Reverse Proxy (Example)
 ```nginx

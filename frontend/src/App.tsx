@@ -63,35 +63,25 @@ const Sidebar = ({ user, handleLogout }: { user: User, handleLogout: () => void 
 function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [authMethod, setAuthMethod] = useState<'local' | 'proxy'>('local');
   const [needsSetup, setNeedsSetup] = useState(false);
 
   useEffect(() => {
     const init = async () => {
       try {
-        // 1. Check server configuration for auth method
+        // 1. Check whether the server still needs its first admin
         const configRes = await api.get('/config');
-        const method = configRes.data.auth_method;
-        setAuthMethod(method);
-        
+
         if (configRes.data.needs_setup) {
             setNeedsSetup(true);
             setLoading(false);
             return;
         }
 
-        // 2. Attempt to fetch user
-        if (method === 'proxy') {
-            // In proxy mode, the backend relies on headers, not our local token
+        // 2. Attempt to fetch user (local auth: we need a token)
+        const token = localStorage.getItem('token');
+        if (token) {
             const res = await api.get('/users/me');
             setUser(res.data);
-        } else {
-            // In local mode, we need a token
-            const token = localStorage.getItem('token');
-            if (token) {
-                const res = await api.get('/users/me');
-                setUser(res.data);
-            }
         }
       } catch (err) {
         localStorage.removeItem('token');
@@ -104,13 +94,8 @@ function App() {
   }, []);
 
   const handleLogout = () => {
-    if (authMethod === 'proxy') {
-        alert("Logout wird in diesem Modus von deinem Identity Provider (z.B. Pangolin) verwaltet.");
-        // Optional: you could redirect to a Pangolin logout URL here if you know it
-    } else {
-        localStorage.removeItem('token');
-        setUser(null);
-    }
+    localStorage.removeItem('token');
+    setUser(null);
   };
 
   const handleSetupComplete = (newUser: User) => {
@@ -126,7 +111,7 @@ function App() {
             <div className="app-layout">
                 <main style={{ width: '100%' }}>
                     <Routes>
-                        <Route path="*" element={<Setup onSetupComplete={handleSetupComplete} authMethod={authMethod} />} />
+                        <Route path="*" element={<Setup onSetupComplete={handleSetupComplete} />} />
                     </Routes>
                 </main>
             </div>
@@ -140,7 +125,7 @@ function App() {
         {user && <Sidebar user={user} handleLogout={handleLogout} />}
         <main className={user ? 'main-content' : ''} style={{ width: user ? 'auto' : '100%' }}>
           <Routes>
-            <Route path="/login" element={!user ? (authMethod === 'proxy' ? <div className="container card error-text">Zugriff verweigert. Bitte melde dich über den Proxy (Pangolin) an.</div> : <Login onLogin={setUser} />) : <Navigate to={user.role === 'admin' ? "/admin" : user.role === 'parent' ? "/parent" : "/dashboard"} />} />
+            <Route path="/login" element={!user ? <Login onLogin={setUser} /> : <Navigate to={user.role === 'admin' ? "/admin" : user.role === 'parent' ? "/parent" : "/dashboard"} />} />
             
             <Route path="/admin" element={user?.role === 'admin' ? <AdminDashboard /> : <Navigate to="/login" />} />
             
