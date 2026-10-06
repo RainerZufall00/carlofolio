@@ -1,3 +1,4 @@
+import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { decodeDepot, decodeShare, encodeDepot, CodecError, LINK_PREFIX } from '../src/core/codec';
 import { SHARE_URL, shareLink } from '../src/config';
@@ -53,6 +54,22 @@ describe('codec', () => {
     await expect(decodeDepot(badKey)).rejects.toThrow(/Datenquelle/);
     const future = 'j1.' + Buffer.from(JSON.stringify([2])).toString('base64url');
     await expect(decodeDepot(future)).rejects.toThrow(/neueren App-Version/);
+  });
+});
+
+describe('codec limits', () => {
+  it('rejects decompression bombs without inflating them fully', async () => {
+    // 50 MB of spaces compress to ~50 KB: refused by the length check before decoding.
+    const big = deflateRawSync(Buffer.alloc(50 * 1024 * 1024, 0x20), { level: 9 });
+    let t = Date.now();
+    await expect(decodeShare('z1.' + big.toString('base64url'))).rejects.toThrow(/zu groß/);
+    expect(Date.now() - t).toBeLessThan(500);
+    // 10 MB compress to ~10 KB, under the length limit: inflation stops at 64 KB.
+    const bomb = deflateRawSync(Buffer.alloc(10 * 1024 * 1024, 0x20), { level: 9 });
+    expect(bomb.toString('base64url').length).toBeLessThan(16_000);
+    t = Date.now();
+    await expect(decodeShare('z1.' + bomb.toString('base64url'))).rejects.toThrow(/zu groß/);
+    expect(Date.now() - t).toBeLessThan(500);
   });
 });
 

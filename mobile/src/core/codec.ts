@@ -130,12 +130,37 @@ function fromB64url(s: string): Uint8Array {
   return out;
 }
 
-async function pipe(bytes: Uint8Array, stream: GenericTransformStream): Promise<Uint8Array> {
-  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream as unknown as ReadableWritablePair<Uint8Array, Uint8Array>);
-  return new Uint8Array(await new Response(out).arrayBuffer());
-}
-
 const MAX_PAYLOAD = 64 * 1024; // decompressed; a real depot is < 5 KB
+/** Encoded length limit, checked before decoding anything (a real link is < 1 KB). */
+const MAX_CODE_CHARS = 16_000;
+
+/** Runs bytes through a (de)compression stream, aborting once the output exceeds `limit`. */
+async function pipe(bytes: Uint8Array, stream: GenericTransformStream, limit = Infinity): Promise<Uint8Array> {
+  const reader = new Blob([bytes as BlobPart])
+    .stream()
+    .pipeThrough(stream as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)
+    .getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      // A decompression bomb: stop inflating instead of materializing it.
+      await reader.cancel().catch(() => undefined);
+      throw new CodecError('Der Code ist zu groß.');
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let off = 0;
+  for (const c of chunks) {
+    out.set(c, off);
+    off += c.length;
+  }
+  return out;
+}
 
 // --- public API ----------------------------------------------------------------------------
 
@@ -153,6 +178,7 @@ export async function decodeShare(input: string): Promise<Shared> {
   const m = /(?:^|[?&]d=|#|\s)([zj]1\.[A-Za-z0-9_-]+)/.exec(input.trim());
   if (!m) throw new CodecError('Das ist kein CarloFolio-Code.');
   const [kind, data] = [m[1][0], m[1].slice(3)];
+  if (data.length > MAX_CODE_CHARS) throw new CodecError('Der Code ist zu groß.');
   let bytes: Uint8Array;
   try {
     bytes = fromB64url(data);
@@ -160,7 +186,7 @@ export async function decodeShare(input: string): Promise<Shared> {
       if (typeof DecompressionStream === 'undefined') {
         throw new CodecError('Dieses Gerät kann den Code nicht lesen. Bitte das Betriebssystem aktualisieren.');
       }
-      bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
+      bytes = await pipe(bytes, new DecompressionStream('deflate-raw'), MAX_PAYLOAD);
     }
   } catch (e) {
     if (e instanceof CodecError) throw e;

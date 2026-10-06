@@ -20,7 +20,8 @@ function qrPath(text: string): { d: string; size: number } {
 export function Share({ depot }: { depot: Depot }) {
   const { state } = useStore();
   const hasKey = state.provider.id !== 'yahoo';
-  const [withKey, setWithKey] = useState(true);
+  // Opt-in: a key in the link ends up in chat histories, clipboards and screenshots.
+  const [withKey, setWithKey] = useState(false);
   const [link, setLink] = useState('');
   const [copied, setCopied] = useState(false);
 
