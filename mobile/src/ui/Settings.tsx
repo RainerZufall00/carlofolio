@@ -85,8 +85,8 @@ export function Settings() {
         <h2>Kursdaten</h2>
         <Segmented label="Datenquelle" value="yahoo" onChange={() => undefined} options={[{ value: 'yahoo', label: 'Yahoo Finance' }]} />
         <p className="muted small">
-          Ohne API-Schlüssel. Kurse werden direkt von diesem Gerät abgerufen und hier zwischengespeichert. Weitere Anbieter mit eigenem
-          API-Schlüssel folgen.
+          Ohne API-Schlüssel. Die Schlusskurse werden einmal am Tag beim Öffnen der App direkt von diesem Gerät geladen und hier
+          gespeichert. War die App länger zu, werden die fehlenden Tage und Käufe automatisch nachgeholt.
         </p>
         <button className="btn block" disabled={refreshing} onClick={() => refresh(true)}>
           {refreshing ? 'Lade …' : 'Alle Kurse jetzt aktualisieren'}

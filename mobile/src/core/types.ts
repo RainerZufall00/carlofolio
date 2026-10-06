@@ -97,4 +97,6 @@ export interface DepotResult {
   asOf: number;
   /** Plans whose prices could not be loaded. */
   missing: string[];
+  /** Plans with scheduled purchases that have no price near their date (not counted). */
+  unpriced: { plan: string; count: number }[];
 }

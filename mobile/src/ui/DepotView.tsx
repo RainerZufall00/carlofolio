@@ -73,6 +73,12 @@ export function DepotView({ depot }: { depot: Depot }) {
       {result.missing.length > 0 && (
         <div className="banner">Für {result.missing.join(', ')} liegen noch keine Kurse vor.</div>
       )}
+      {result.unpriced.map((u) => (
+        <div key={u.plan} className="banner">
+          „{u.plan}“: Für {u.count === 1 ? '1 Kauf' : `${u.count} Käufe`} gibt es keine Kurse zum Kaufdatum (z. B. vor dem
+          Börsenstart des ETFs). {u.count === 1 ? 'Er ist' : 'Sie sind'} nicht eingerechnet.
+        </div>
+      ))}
 
       {!depot.plans.length ? (
         <div className="card empty">

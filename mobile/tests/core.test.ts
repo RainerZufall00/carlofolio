@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { decodeDepot, depotLink, encodeDepot, CodecError } from '../src/core/codec';
 import { dayFromISO, dayInTimezone, isoFromDay } from '../src/core/dates';
 import { buildTransactionsFor, computeDepot, requiredSymbols } from '../src/core/engine';
-import { PriceStore } from '../src/core/priceStore';
-import type { PriceProvider } from '../src/core/provider';
 import type { Depot, Plan, Series } from '../src/core/types';
 import { parseChart, rankQuotes, YahooProvider } from '../src/core/yahoo';
 
@@ -69,18 +67,18 @@ describe('engine', () => {
   const lookup = (s: string) => series.get(s);
 
   it('rolls over the year, moves weekends to the next trading day and honours the end date', () => {
-    const t = buildTransactionsFor(plan({ end: '2024-02-15' }), lookup, dayFromISO('2024-12-31'))!;
+    const t = buildTransactionsFor(plan({ end: '2024-02-15' }), lookup, dayFromISO('2024-12-31'))!.txns;
     // 2023-12-01 Fri, 2024-01-01 Mon, 2024-02-01 Thu; Nov 1 2023 Wed
     expect(t.map((x) => isoFromDay(x.day))).toEqual(['2023-11-01', '2023-12-01', '2024-01-01', '2024-02-01']);
   });
 
   it('skips the start month when its execution day has passed', () => {
-    const t = buildTransactionsFor(plan({ start: '2023-11-20', day: 18 }), lookup, dayFromISO('2024-01-31'))!;
+    const t = buildTransactionsFor(plan({ start: '2023-11-20', day: 18 }), lookup, dayFromISO('2024-01-31'))!.txns;
     expect(t.map((x) => isoFromDay(x.day))).toEqual(['2023-12-18', '2024-01-18']);
   });
 
   it('does not book executions after today', () => {
-    const t = buildTransactionsFor(plan({}), lookup, dayFromISO('2023-12-31'))!;
+    const t = buildTransactionsFor(plan({}), lookup, dayFromISO('2023-12-31'))!.txns;
     expect(t).toHaveLength(2);
   });
 
@@ -134,59 +132,5 @@ describe('yahoo', () => {
   it('turns HTTP 429 into a rate-limit error', async () => {
     const y = new YahooProvider(async () => new Response('', { status: 429 }), { q1: '', q2: '' });
     await expect(y.history('X', 0)).rejects.toMatchObject({ kind: 'rate_limited' });
-  });
-});
-
-describe('price store', () => {
-  function setup() {
-    let now = 1_000_000;
-    const requests: [string, number][] = [];
-    const full = flatSeries('X', '2024-01-01', '2024-03-31', 10);
-    const provider: PriceProvider = {
-      id: 'fake',
-      resolve: async () => [],
-      history: async (symbol, from) => {
-        requests.push([symbol, from]);
-        const i = full.days.findIndex((d) => d >= from);
-        return { ...full, symbol, from, days: full.days.slice(i), closes: full.closes.slice(i).map((c) => c + 1), fetchedAt: now };
-      },
-    };
-    const disk = new Map<string, Series>();
-    const store = new PriceStore(provider, { load: async (s) => disk.get(s) ?? null, save: async (s) => void disk.set(s.symbol, s) }, 15 * 60_000, () => now);
-    return { store, requests, disk, advance: (ms: number) => (now += ms) };
-  }
-
-  it('fetches once, serves from cache within maxAge, then only fetches the tail', async () => {
-    const { store, requests, advance } = setup();
-    const need = new Map([['X', dayFromISO('2024-01-01')]]);
-    await store.refresh(need);
-    await store.refresh(need);
-    expect(requests).toHaveLength(1);
-    advance(16 * 60_000);
-    await store.refresh(need);
-    expect(requests).toHaveLength(2);
-    expect(isoFromDay(requests[1][1])).toBe('2024-03-22'); // last bar (Mar 29) minus 7 days
-    const s = store.get('X')!;
-    expect(s.days.length).toBe(new Set(s.days).size); // no duplicated overlap
-    expect(isoFromDay(s.days[0])).toBe('2024-01-01');
-  });
-
-  it('re-fetches fully when an earlier start is needed, and dedupes concurrent refreshes', async () => {
-    const { store, requests } = setup();
-    await Promise.all([store.refresh(new Map([['X', dayFromISO('2024-02-01')]])), store.refresh(new Map([['X', dayFromISO('2024-02-01')]]))]);
-    expect(requests).toHaveLength(1);
-    await store.refresh(new Map([['X', dayFromISO('2024-01-15')]]));
-    expect(isoFromDay(requests[1][1])).toBe('2024-01-15');
-  });
-
-  it('keeps stale data usable when the network fails', async () => {
-    const disk = new Map([['X', flatSeries('X', '2024-01-01', '2024-01-31', 7)]]);
-    const broken = new PriceStore(
-      { id: 'down', resolve: async () => [], history: async () => Promise.reject(new Error('offline')) },
-      { load: async (s) => disk.get(s) ?? null, save: async () => {} },
-    );
-    const errors = await broken.refresh(new Map([['X', dayFromISO('2024-01-01')]]), true);
-    expect(errors.get('X')?.message).toBe('offline');
-    expect(broken.get('X')?.closes[0]).toBe(7);
   });
 });

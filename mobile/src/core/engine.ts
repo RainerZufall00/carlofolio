@@ -110,25 +110,46 @@ class PriceContext {
   }
 }
 
+/**
+ * No close within this many days after a scheduled purchase means Yahoo has no data for that
+ * time (the listing is younger than the plan, or a hole in the history). Such a purchase can't
+ * be priced and is reported instead of being booked at a far-off price.
+ */
+const MAX_PRICE_GAP_DAYS = 7;
+
+export interface PlanTxns {
+  txns: Txn[];
+  /** Scheduled purchases without a price near their date (not booked). */
+  unpriced: number;
+}
+
 /** All executions of one plan up to `today`. Null if no prices are available. */
 export const buildTransactionsFor = (plan: Plan, lookup: SeriesLookup, today: number) =>
   buildTransactions(plan, new PriceContext(lookup), today);
 
-function buildTransactions(plan: Plan, ctx: PriceContext, today: number): Txn[] | null {
+function buildTransactions(plan: Plan, ctx: PriceContext, today: number): PlanTxns | null {
   const s = ctx.series(plan.ticker);
   if (!s || !s.days.length) return null;
   const { days, closes } = s;
   const txns: Txn[] = [];
-  const add = (i: number) => {
+  let unpriced = 0;
+  // Book the purchase scheduled for `target` at trading day i (the first one >= target).
+  // i past the end = no close yet (weekend, today before the close): pending, not an error.
+  const book = (i: number, target: number): boolean => {
+    if (days[i] - target > MAX_PRICE_GAP_DAYS) {
+      unpriced++;
+      return false;
+    }
     const price = closes[i] * ctx.rateOnOrAfter(plan.currency, days[i]);
     txns.push({ planId: plan.id, ticker: plan.ticker, day: days[i], amount: plan.amount, shares: plan.amount / price, price });
+    return true;
   };
 
   const start = dayFromISO(plan.start);
   if (plan.type === 'one_time') {
     const i = lowerBound(days, start);
-    if (i < days.length && days[i] <= today) add(i);
-    return txns;
+    if (i < days.length && start <= today) book(i, start);
+    return { txns, unpriced };
   }
 
   const buyDay = Math.min(Math.max(plan.day ?? 1, 1), 28);
@@ -142,13 +163,11 @@ function buildTransactions(plan: Plan, ctx: PriceContext, today: number): Txn[] 
   while (target <= last) {
     i = lowerBound(days, target, i); // targets ascend, so the search never restarts
     if (i >= days.length) break;
-    if (days[i] !== lastDay) {
-      add(i);
-      lastDay = days[i];
-    }
+    if (days[i] === lastDay) unpriced++; // two months fell onto the same trading day: a hole in the data
+    else if (book(i, target)) lastDay = days[i];
     target = dayFromYMD(y, ++m, buyDay);
   }
-  return txns;
+  return { txns, unpriced };
 }
 
 function computePortfolio(
@@ -262,10 +281,14 @@ export function computeDepot(depot: Depot, lookup: SeriesLookup, today: number, 
   const ctx = new PriceContext(lookup);
   const txnsByPlan = new Map<string, Txn[]>();
   const missing: string[] = [];
+  const unpriced: { plan: string; count: number }[] = [];
   for (const plan of depot.plans) {
     const t = buildTransactions(plan, ctx, today);
-    if (t) txnsByPlan.set(plan.id, t);
-    else missing.push(plan.name || plan.isin);
+    if (!t) missing.push(plan.name || plan.isin);
+    else {
+      txnsByPlan.set(plan.id, t.txns);
+      if (t.unpriced) unpriced.push({ plan: plan.name || plan.isin, count: t.unpriced });
+    }
   }
   const overall = computePortfolio(depot.plans, txnsByPlan, ctx, { childId: null, title: depot.name }, withChart);
   const children = depot.children.map((c) =>
@@ -279,6 +302,6 @@ export function computeDepot(depot: Depot, lookup: SeriesLookup, today: number, 
   );
   let asOf = Infinity;
   for (const s of ctx.used) asOf = Math.min(asOf, s.fetchedAt);
-  return { overall, children, asOf: asOf === Infinity ? 0 : asOf, missing };
+  return { overall, children, asOf: asOf === Infinity ? 0 : asOf, missing, unpriced };
 }
 

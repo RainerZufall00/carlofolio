@@ -64,7 +64,10 @@ Transactions, values and charts are **always derived** from plans + cached price
 
 ## 6. Efficiency rules
 - One Yahoo request per symbol per refresh, shared across depots; tail-only after the first
-  fetch; refresh at most every 15 min (or on demand); max 4 in parallel; stale data stays usable.
+  fetch; at most once per calendar day (manual refresh: at most every 10 min); max 4 in
+  parallel; stale data stays usable. A re-fetched close that differs >2% from the cache (split,
+  restatement) triggers a full re-fetch. Purchases with no close within 7 days are reported
+  (`unpriced`), not booked at a far-off price. tests/scenarios.test.ts covers this with a fake clock.
 - Engine is O(days x tickers + transactions); FX conversion memoized per depot computation.
 - Lists compute totals without charts; charts are thinned to the pixel width.
 - Formatters (`src/format.ts`) are created once.

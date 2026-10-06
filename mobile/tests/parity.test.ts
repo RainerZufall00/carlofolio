@@ -98,5 +98,8 @@ describe('parity with the legacy Python engine', () => {
     result.children.forEach((c, i) => comparePortfolio(c, golden.children[i]));
   });
 
-  it('reports no missing prices', () => expect(result.missing).toEqual([]));
+  it('reports no missing or unpriced purchases', () => {
+    expect(result.missing).toEqual([]);
+    expect(result.unpriced).toEqual([]);
+  });
 });

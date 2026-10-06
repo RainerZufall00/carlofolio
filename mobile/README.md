@@ -57,7 +57,7 @@ src/core/      reines TypeScript, ohne React, vollständig getestet
   engine.ts      Transaktionen + Depotwerte + Chartdaten (Port des alten Python-Backends)
   yahoo.ts       einzige Stelle, die Yahoo kennt (Suche, Kurshistorie)
   provider.ts    Schnittstelle für Kursanbieter (weitere mit API-Schlüssel hier andocken)
-  priceStore.ts  Kurscache: 1 Anfrage pro Wertpapier, inkrementell, max. alle 15 min
+  priceStore.ts  Kurscache: 1 Anfrage pro Wertpapier, inkrementell, höchstens 1x pro Tag
   codec.ts       Depot <-> QR-Code (kompaktes JSON, deflate, base64url, Validierung)
   storage.ts     Depots in Preferences (im Geräte-Backup), Kurse im Cache-Ordner
 src/ui/        Bildschirme (DepotView, Editor, PlanForm, Share, Scan, Import, Settings)
