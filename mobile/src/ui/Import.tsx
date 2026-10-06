@@ -31,7 +31,7 @@ export function Import({ code }: { code: string }) {
   };
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <Header title="Depot übernehmen" />
       {error && (
         <section className="card">

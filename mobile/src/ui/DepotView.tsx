@@ -95,69 +95,74 @@ export function DepotView({ depot }: { depot: Depot }) {
             </div>
           )}
 
-          <section className="card hero">
-            <div className="hero-label">{asset ? asset.name : 'Aktueller Wert'}</div>
-            <div className="hero-value">{fmtEur(stats.value)}</div>
-            <div className="hero-row">
-              <span>Eingezahlt {fmtEur(stats.invested)}</span>
-              <Delta abs={stats.returnAbs} pct={stats.returnPct} fmt={fmtEur} />
+          <div className="split">
+            <div className="split-main">
+              <section className="card hero">
+                <div className="hero-label">{asset ? asset.name : 'Aktueller Wert'}</div>
+                <div className="hero-value">{fmtEur(stats.value)}</div>
+                <div className="hero-row">
+                  <span>Eingezahlt {fmtEur(stats.invested)}</span>
+                  <Delta abs={stats.returnAbs} pct={stats.returnPct} fmt={fmtEur} />
+                </div>
+              </section>
+
+              <section className="card">
+                <div className="card-head">
+                  <h2>Verlauf</h2>
+                  <Segmented<Range> label="Zeitraum" value={range} onChange={setRange} options={(['1M', '6M', '1J', 'MAX'] as Range[]).map((r) => ({ value: r, label: r === 'MAX' ? 'Max' : r }))} />
+                </div>
+                <Chart days={chart.days} values={chart.values} label={asset?.name ?? 'Depotwert'} />
+              </section>
             </div>
-          </section>
+            <div className="split-side">
+              <section className="card">
+                <h2>Anlagen</h2>
+                <ul className="list">
+                  {view.assets.map((a) => (
+                    <li key={a.ticker}>
+                      <button className={`row ${ticker === a.ticker ? 'selected' : ''}`} onClick={() => setTicker(ticker === a.ticker ? null : a.ticker)} aria-pressed={ticker === a.ticker}>
+                        <div className="row-main">
+                          <div className="row-title">{a.name}</div>
+                          <div className="row-sub">
+                            {fmtShares(a.shares)} Anteile · {fmtEur(a.price)}
+                          </div>
+                        </div>
+                        <div className="row-end">
+                          <div className="row-title">{fmtEur(a.value)}</div>
+                          <div className="row-sub">
+                            <Delta abs={a.returnAbs} pct={a.returnPct} fmt={fmtEur} compact />
+                          </div>
+                        </div>
+                      </button>
+                      <div className="bar" aria-hidden>
+                        <div style={{ width: `${view.value > 0 ? (a.value / view.value) * 100 : 0}%` }} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
 
-          <section className="card">
-            <div className="card-head">
-              <h2>Verlauf</h2>
-              <Segmented<Range> label="Zeitraum" value={range} onChange={setRange} options={(['1M', '6M', '1J', 'MAX'] as Range[]).map((r) => ({ value: r, label: r === 'MAX' ? 'Max' : r }))} />
+              <section className="card">
+                <h2>Letzte Käufe</h2>
+                <ul className="list">
+                  {view.txns
+                    .slice(-10)
+                    .reverse()
+                    .map((t) => (
+                      <li key={`${t.planId}-${t.day}`} className="row static">
+                        <div className="row-main">
+                          <div className="row-title">{view.assets.find((a) => a.ticker === t.ticker)?.name ?? t.ticker}</div>
+                          <div className="row-sub">
+                            {fmtDay(t.day)} · {fmtShares(t.shares)} zu {fmtEur(t.price)}
+                          </div>
+                        </div>
+                        <div className="row-end row-title">{fmtEur(t.amount)}</div>
+                      </li>
+                    ))}
+                </ul>
+              </section>
             </div>
-            <Chart days={chart.days} values={chart.values} label={asset?.name ?? 'Depotwert'} />
-          </section>
-
-          <section className="card">
-            <h2>Anlagen</h2>
-            <ul className="list">
-              {view.assets.map((a) => (
-                <li key={a.ticker}>
-                  <button className={`row ${ticker === a.ticker ? 'selected' : ''}`} onClick={() => setTicker(ticker === a.ticker ? null : a.ticker)} aria-pressed={ticker === a.ticker}>
-                    <div className="row-main">
-                      <div className="row-title">{a.name}</div>
-                      <div className="row-sub">
-                        {fmtShares(a.shares)} Anteile · {fmtEur(a.price)}
-                      </div>
-                    </div>
-                    <div className="row-end">
-                      <div className="row-title">{fmtEur(a.value)}</div>
-                      <div className="row-sub">
-                        <Delta abs={a.returnAbs} pct={a.returnPct} fmt={fmtEur} compact />
-                      </div>
-                    </div>
-                  </button>
-                  <div className="bar" aria-hidden>
-                    <div style={{ width: `${view.value > 0 ? (a.value / view.value) * 100 : 0}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="card">
-            <h2>Letzte Käufe</h2>
-            <ul className="list">
-              {view.txns
-                .slice(-10)
-                .reverse()
-                .map((t) => (
-                  <li key={`${t.planId}-${t.day}`} className="row static">
-                    <div className="row-main">
-                      <div className="row-title">{view.assets.find((a) => a.ticker === t.ticker)?.name ?? t.ticker}</div>
-                      <div className="row-sub">
-                        {fmtDay(t.day)} · {fmtShares(t.shares)} zu {fmtEur(t.price)}
-                      </div>
-                    </div>
-                    <div className="row-end row-title">{fmtEur(t.amount)}</div>
-                  </li>
-                ))}
-            </ul>
-          </section>
+          </div>
           <p className="disclaimer">Kurse: Yahoo Finance, ohne Gewähr. Keine Anlageberatung.</p>
         </>
       )}

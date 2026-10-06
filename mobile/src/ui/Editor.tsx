@@ -37,7 +37,7 @@ export function Editor({ depot }: { depot: Depot }) {
   const childOf = (id?: string) => depot.children.find((c) => c.id === id)?.name;
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <Header title="Depot bearbeiten" />
 
       <section className="card">

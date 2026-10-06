@@ -258,7 +258,7 @@ button {
   border-bottom: 1px solid var(--border);
   cursor: pointer;
 }
-.list li:last-child > .row,
+.list li:last-child > .row:not(.card),
 .list li.row:last-child {
   border-bottom: none;
 }
@@ -572,5 +572,46 @@ textarea:focus {
 @media (prefers-reduced-motion: reduce) {
   .spin {
     animation: none;
+  }
+}
+
+/* Two columns on tablets (iPad, Android tablets); one column on phones. */
+.split-main,
+.split-side {
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .screen {
+    max-width: 1200px;
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+  }
+  .screen.narrow {
+    max-width: 680px;
+  }
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  .list.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 0.875rem;
+  }
+  .list.cards .card {
+    margin: 0;
+    height: 100%;
+  }
+  .hero-value {
+    font-size: 3rem;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .actions .btn {
+    min-width: 220px;
   }
 }

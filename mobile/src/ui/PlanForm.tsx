@@ -86,7 +86,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
   };
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <Header title={plan ? 'Sparplan bearbeiten' : 'Neuer Sparplan'} />
 
       <section className="card">

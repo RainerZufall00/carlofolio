@@ -18,7 +18,10 @@ It was removed after the port; it is in git history up to commit `c0aedf4`.
 React 19 + TypeScript, Vite, Capacitor 8 (`@capacitor/app`, `preferences`, `filesystem`),
 `@capacitor-mlkit/barcode-scanning` (QR scanning), `uqr` (QR generation), `lucide-react` (icons),
 Vitest. No chart library (plain SVG), no router, no HTTP client library.
-iOS uses CocoaPods (ML Kit has no Swift Package), deployment target 15.5.
+iOS uses CocoaPods (ML Kit has no Swift Package), deployment target 15.5. The iOS target is
+universal (iPhone + iPad); the iPad allows all orientations (Split View / Slide Over).
+Layout: one column on phones; from 900px width `.split` puts hero + chart left and
+assets + purchases right, and depot cards form a grid. Form screens use `.screen.narrow`.
 
 ## 3. Structure
 ```text

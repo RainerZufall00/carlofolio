@@ -33,7 +33,7 @@ export function Settings() {
   };
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <Header title="Einstellungen" />
 
       <section className="card">

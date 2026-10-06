@@ -28,7 +28,7 @@ export function Share({ depot }: { depot: Depot }) {
   };
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <Header title="Depot teilen" subtitle={depot.name} />
       <section className="card center">
         {qr && (

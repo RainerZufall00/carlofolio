@@ -23,6 +23,11 @@ npm run sync               # Web-Build + Kopie in die nativen Projekte + pod ins
 npx cap open ios           # öffnet ios/App/App.xcworkspace
 ```
 
+Das Xcode-Projekt ist universell (iPhone + iPad, `TARGETED_DEVICE_FAMILY = 1,2`): Eine App im
+App Store läuft auf beiden. Auf dem iPad sind alle Ausrichtungen und Split View/Slide Over erlaubt.
+Ab 900 px Breite (iPad quer, große Android-Tablets) zeigt die Depot-Ansicht zwei Spalten.
+Für den App Store werden zusätzlich iPad-Screenshots (13-Zoll) benötigt.
+
 In Xcode: Target **App** → *Signing & Capabilities* → Team wählen. Bundle-ID ggf. anpassen
 (aktuell `de.carlofolio.app`; dann auch `appId` in `capacitor.config.ts`). Dann auf dem
 iPhone starten oder über *Product → Archive* für TestFlight/App Store hochladen.

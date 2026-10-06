@@ -9,6 +9,7 @@ interface Props {
   days: ArrayLike<number>;
   values: ArrayLike<number>;
   label: string;
+  /** Defaults to 220px, 320px from 640px width (tablet). */
   height?: number;
 }
 
@@ -21,10 +22,11 @@ function niceMax(v: number): number {
   return 10 * p;
 }
 
-export function Chart({ days, values, label, height = 220 }: Props) {
+export function Chart({ days, values, label, height: fixedHeight }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
+  const height = fixedHeight ?? (width >= 640 ? 320 : 220);
 
   useLayoutEffect(() => {
     const el = box.current!;

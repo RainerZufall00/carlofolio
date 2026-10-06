@@ -5,7 +5,7 @@ export function Welcome() {
   const nav = useNav();
   const { setMode } = useStore();
   return (
-    <div className="screen welcome">
+    <div className="screen narrow welcome">
       <div className="brand">
         <Baby size={48} />
         <h1>CarloFolio</h1>

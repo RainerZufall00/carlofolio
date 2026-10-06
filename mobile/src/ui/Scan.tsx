@@ -47,7 +47,7 @@ export function Scan() {
   }, [native, scan]);
 
   return (
-    <div className="screen">
+    <div className="screen narrow">
       <Header title="QR-Code scannen" />
       {native && (
         <section className="card center">
