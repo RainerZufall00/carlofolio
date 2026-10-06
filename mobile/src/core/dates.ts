@@ -1,7 +1,8 @@
 // Calendar days are plain integers (days since 1970-01-01). Every date comparison in the
 // engine is an integer compare, and there is no time-of-day or timezone left to get wrong.
 
-const MS_PER_DAY = 86_400_000;
+export const MS_PER_DAY = 86_400_000;
+const SEC_PER_DAY = MS_PER_DAY / 1000;
 
 export const dayFromYMD = (y: number, m: number, d: number): number => Date.UTC(y, m - 1, d) / MS_PER_DAY;
 
@@ -13,6 +14,9 @@ export function dayFromISO(iso: string): number {
 export function isoFromDay(day: number): string {
   return new Date(day * MS_PER_DAY).toISOString().slice(0, 10);
 }
+
+/** UTC calendar day of an epoch-ms timestamp. */
+export const dayFromMs = (ms: number) => Math.floor(ms / MS_PER_DAY);
 
 /** Today in the device's local calendar. */
 export function today(): number {
@@ -48,7 +52,7 @@ export function dayInTimezone(unixSeconds: number, timeZone: string | undefined)
       return dayFromYMD(y, m, d);
     }
   }
-  return Math.floor(unixSeconds / 86_400);
+  return Math.floor(unixSeconds / SEC_PER_DAY);
 }
 
 /** Index of the first element >= x in an ascending array (arr.length if none). */

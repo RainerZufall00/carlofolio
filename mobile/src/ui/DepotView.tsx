@@ -14,7 +14,7 @@ const RANGE_DAYS: Record<Range, number> = { '1M': 31, '6M': 183, '1J': 366, MAX:
 
 export function DepotView({ depot }: { depot: Depot }) {
   const nav = useNav();
-  const { state } = useStore();
+  const { state, demo } = useStore();
   const { version, refreshing, failed, refresh } = usePrices();
   const parent = state.mode === 'parent';
 
@@ -169,7 +169,10 @@ export function DepotView({ depot }: { depot: Depot }) {
               </section>
             </div>
           </div>
-          <p className="disclaimer">Kurse: Yahoo Finance, ohne Gewähr. Keine Anlageberatung.</p>
+          <p className="disclaimer">
+            Kurse: {demo ? 'erfundene Beispielkurse' : state.provider.id === 'eodhd' ? 'EODHD' : 'Yahoo Finance'}, ohne Gewähr. Keine
+            Anlageberatung.
+          </p>
         </>
       )}
     </div>

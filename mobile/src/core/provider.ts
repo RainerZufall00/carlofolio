@@ -1,5 +1,7 @@
 import type { Series } from './types';
 
+export const isIsin = (s: string) => /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(s);
+
 /** A listing an ISIN/ticker search resolved to, verified to have price data. */
 export interface Listing {
   symbol: string;

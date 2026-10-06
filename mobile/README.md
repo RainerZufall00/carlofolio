@@ -46,7 +46,7 @@ Eine signierte APK kann direkt installiert werden (Sideloading). Für den Play S
 Tablets: Dieselbe APK läuft auf Android-Handys und -Tablets (keine feste Ausrichtung, Drehen und
 Split-Screen ohne Neustart, ab 900 px Breite zweispaltig). Die Kamera ist optional deklariert,
 damit Tablets ohne Kamera nicht aus dem Play Store gefiltert werden. Geräte ohne Google-Dienste
-(z. B. Amazon Fire) haben keinen QR-Scanner: Dort den Code über „Als Nachricht senden“ schicken
+(z. B. Amazon Fire) haben keinen QR-Scanner: Dort den Link über „Link senden“ schicken
 und unter „QR-Code scannen“ → „Code einfügen“ einfügen. Für den Play Store Screenshots für
 7- und 10-Zoll-Tablets hochladen.
 

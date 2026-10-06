@@ -1,4 +1,5 @@
-// Project URLs. Adjust here when the repository or the GitHub Pages address changes.
+// Project URLs. When the repository or the GitHub Pages address changes, also update
+// docs/index.html, docs/i/index.html and tools/export_legacy.py (SHARE_URL).
 
 export const REPO_URL = 'https://github.com/RainerZufall00/carlofolio';
 export const PRIVACY_URL = `${REPO_URL}/blob/main/PRIVACY.md`;

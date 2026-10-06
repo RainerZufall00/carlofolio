@@ -72,8 +72,14 @@ function fromTuple(t: unknown): Shared {
   if (!Array.isArray(children) || children.length > 20) bad('Kinder');
   if (!Array.isArray(plans) || plans.length > 100) bad('Sparpläne');
 
+  const seen = new Set<string>();
+  const unique = (id: string, what: string) => {
+    if (seen.has(id)) bad(what);
+    seen.add(id);
+  };
   const kids: Child[] = (children as unknown[]).map((c) => {
     if (!Array.isArray(c) || !isStr(c[0], 40) || !isStr(c[1], 60)) bad('Kind');
+    unique(`k:${c[0]}`, 'Kind');
     return { id: c[0], name: c[1] };
   });
   const parsed: Plan[] = (plans as unknown[]).map((p) => {
@@ -88,6 +94,7 @@ function fromTuple(t: unknown): Shared {
     if (!isInt(day, 0, 28)) bad('Ausführungstag');
     if (end !== 0 && !isInt(end, DAY_MIN, DAY_MAX)) bad('Enddatum');
     if (!isInt(child, -1, kids.length - 1)) bad('Kind-Zuordnung');
+    unique(`p:${pid}`, 'Sparplan');
     const plan: Plan = {
       id: pid,
       isin,

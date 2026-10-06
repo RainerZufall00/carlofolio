@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { decodeShare, type Shared } from '../core/codec';
-import { dayFromISO } from '../core/dates';
 import type { Depot } from '../core/types';
-import { fmtDay, fmtEur, fmtTime } from '../format';
+import { describePlan, fmtEur, fmtTime } from '../format';
 import { useNav, useStore } from '../state';
 import { Header } from './common';
 
@@ -70,7 +69,7 @@ export function Import({ code }: { code: string }) {
                   <div className="row-main">
                     <div className="row-title">{p.name}</div>
                     <div className="row-sub">
-                      {p.type === 'recurring' ? `${fmtEur(p.amount)} monatlich seit ${fmtDay(dayFromISO(p.start))}` : `${fmtEur(p.amount)} am ${fmtDay(dayFromISO(p.start))}`}
+                      {describePlan(p)}
                     </div>
                   </div>
                 </li>

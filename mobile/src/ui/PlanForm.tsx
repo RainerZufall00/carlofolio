@@ -3,8 +3,9 @@
 
 import { Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { isoFromDay, today } from '../core/dates';
 import { DEMO_ISINS } from '../core/demo';
-import type { Listing } from '../core/provider';
+import { isIsin, type Listing } from '../core/provider';
 import { newId } from '../core/storage';
 import type { Depot, Plan, PlanType } from '../core/types';
 import { fmtEur } from '../format';
@@ -12,7 +13,8 @@ import { services } from '../services';
 import { useNav, useStore } from '../state';
 import { Field, Header, Segmented } from './common';
 
-const isoToday = () => new Date().toISOString().slice(0, 10);
+// Local calendar day: toISOString() would be UTC and prefill yesterday after midnight.
+const isoToday = () => isoFromDay(today());
 
 export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
   const nav = useNav();
@@ -62,7 +64,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
     if (!valid) return;
     const next: Plan = {
       id: plan?.id ?? newId(6),
-      isin: /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(query.trim().toUpperCase()) ? query.trim().toUpperCase() : (plan?.isin ?? ''),
+      isin: isIsin(query.trim().toUpperCase()) ? query.trim().toUpperCase() : (plan?.isin ?? ''),
       ticker: listing.symbol,
       currency: listing.currency,
       name: name.trim() || listing.name,

@@ -4,8 +4,8 @@
 // In the native app, CapacitorHttp routes fetch() through the OS HTTP stack, so there is no
 // CORS. In the browser (npm run dev) the Vite dev server proxies /yq1 and /yq2 instead.
 
-import { dayInTimezone } from './dates';
-import { type Listing, type PriceProvider, ProviderError } from './provider';
+import { dayInTimezone, MS_PER_DAY } from './dates';
+import { isIsin, type Listing, type PriceProvider, ProviderError } from './provider';
 import type { Series } from './types';
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -108,7 +108,7 @@ export class YahooProvider implements PriceProvider {
 
   async history(symbol: string, fromDay: number): Promise<Series> {
     const now = this.now();
-    const p1 = fromDay * 86_400;
+    const p1 = (fromDay * MS_PER_DAY) / 1000;
     const p2 = Math.floor(now / 1000);
     const result = await this.chart(symbol, `period1=${p1}&period2=${p2}&interval=1d&events=`);
     return parseChart(result, symbol, fromDay, now);
@@ -121,7 +121,7 @@ export class YahooProvider implements PriceProvider {
       `${this.base.q2}/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0&listsCount=0`,
     );
     const symbols = rankQuotes(json?.quotes ?? []);
-    if (!symbols.length && !/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(q)) symbols.push(q); // plain ticker typed in
+    if (!symbols.length && !isIsin(q)) symbols.push(q); // plain ticker typed in
     // Verify the best few in parallel: confirms there is price data and yields currency and name.
     const checked = await Promise.allSettled(
       symbols.slice(0, 4).map(async (symbol): Promise<Listing> => {

@@ -24,14 +24,14 @@ Layout: one column on phones; from 900px width `.split` puts hero + chart left a
 assets + purchases right, and depot cards form a grid. Form screens use `.screen.narrow`.
 Android phones and tablets share one APK; no orientation lock, config changes don't restart the
 activity, camera feature is optional. Without Google Play services there is no scanner: codes go
-out via `@capacitor/share` ("Als Nachricht senden") and are pasted on the Scan screen.
+out via `@capacitor/share` ("Link senden") and are pasted on the Scan screen.
 
 ## 3. Structure
 ```text
 mobile/
 ├── capacitor.config.ts   # appId, CapacitorHttp enabled (no CORS on device)
 ├── vite.config.ts        # dev proxy /yq1 /yq2 -> Yahoo (browser development only)
-├── src/core/             # pure TS, no React, no I/O except yahoo.ts/storage.ts
+├── src/core/             # pure TS, no React, no I/O except yahoo.ts/eodhd.ts/storage.ts
 │   ├── types.ts          # Depot, Plan, Series, results
 │   ├── dates.ts          # integer day numbers, exchange-local day of a timestamp
 │   ├── engine.ts         # transactions, portfolio stats, chart data

@@ -4,7 +4,7 @@ import { demoDepot } from './core/demo';
 import { requiredSymbols } from './core/engine';
 import { type AppState, EMPTY_STATE, loadState, saveState, type Mode } from './core/storage';
 import type { Depot } from './core/types';
-import { configure, services } from './services';
+import { configKey, configure, services } from './services';
 
 // --- Navigation ---------------------------------------------------------------------------
 
@@ -164,8 +164,11 @@ export function Providers({ children }: { children: ReactNode }) {
   }, []);
 
   // Price source: the parent's choice from the settings, or the offline demo source.
-  const svcKey = demo ? 'demo' : state.provider.id === 'eodhd' ? `eodhd:${state.provider.key}` : 'yahoo';
-  useMemo(() => configure(demo ? { id: 'demo' } : state.provider), [svcKey]);
+  const svcConfig = demo ? ({ id: 'demo' } as const) : state.provider;
+  const svcKey = configKey(svcConfig);
+  // Deliberately a side effect during render: the price source must be switched before the
+  // effects below run loadCached/refresh against it. configure() is idempotent per key.
+  useMemo(() => configure(svcConfig), [svcKey]);
 
   // Prices: show the disk cache immediately, then refresh in the background.
   // Keyed by content, so edits that don't change symbols or start dates (a name) don't re-trigger loading.

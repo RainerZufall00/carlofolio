@@ -4,8 +4,7 @@ import { ChevronRight, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { newId } from '../core/storage';
 import type { Depot } from '../core/types';
-import { fmtDay, fmtEur } from '../format';
-import { dayFromISO } from '../core/dates';
+import { describePlan } from '../format';
 import { useNav, useStore } from '../state';
 import { Field, Header } from './common';
 
@@ -76,9 +75,7 @@ export function Editor({ depot }: { depot: Depot }) {
                 <div className="row-main">
                   <div className="row-title">{p.name}</div>
                   <div className="row-sub">
-                    {p.type === 'recurring'
-                      ? `${fmtEur(p.amount)} monatlich am ${p.day}. · seit ${fmtDay(dayFromISO(p.start))}${p.end ? ` bis ${fmtDay(dayFromISO(p.end))}` : ''}`
-                      : `${fmtEur(p.amount)} einmalig am ${fmtDay(dayFromISO(p.start))}`}
+                    {describePlan(p)}
                     {childOf(p.childId) && ` · ${childOf(p.childId)}`}
                   </div>
                 </div>

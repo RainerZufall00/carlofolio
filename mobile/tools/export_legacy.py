@@ -22,7 +22,10 @@ import urllib.request
 import zlib
 from datetime import date, datetime
 
+# Same link base as SHARE_URL in mobile/src/config.ts.
+SHARE_URL = "https://rainerzufall00.github.io/carlofolio/i/"
 ISIN_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}\d$")
+TICKER_RE = re.compile(r"^[A-Za-z0-9.^=\-]{1,20}$")  # what the app accepts (codec.ts)
 UA = {"User-Agent": "Mozilla/5.0"}
 
 
@@ -38,7 +41,10 @@ def chart_meta(symbol):
 
 
 def resolve(symbol_or_isin):
-    """Mirrors the old backend: prefer EUR exchanges for ISINs."""
+    """Mirrors the old backend: prefer EUR exchanges for ISINs.
+
+    Keep in line with rankQuotes() in mobile/src/core/yahoo.ts.
+    """
     if not ISIN_RE.match(symbol_or_isin):
         return symbol_or_isin
     q = urllib.parse.quote(symbol_or_isin)
@@ -73,7 +79,7 @@ def encode(tuple_):
     c = zlib.compressobj(9, zlib.DEFLATED, -15)  # raw deflate, as the app's CompressionStream('deflate-raw')
     data = c.compress(raw) + c.flush()
     # Same link the app shares: opens the app via the landing page (docs/i/), or paste it in the app.
-    return "https://rainerzufall00.github.io/carlofolio/i/#z1." + base64.urlsafe_b64encode(data).decode().rstrip("=")
+    return SHARE_URL + "#z1." + base64.urlsafe_b64encode(data).decode().rstrip("=")
 
 
 def main(path, lookup=chart_meta, resolver=resolve):
@@ -93,6 +99,8 @@ def main(path, lookup=chart_meta, resolver=resolve):
                 "SELECT etf_ticker, date FROM transactions WHERE investment_id=? ORDER BY date", (inv["id"],)
             ).fetchall()
             ticker = txns[0]["etf_ticker"] if txns else resolver(inv["etf_ticker"])
+            if not TICKER_RE.match(ticker or ""):
+                print(f"Warnung: Ticker {ticker!r} (Investment {inv['id']}) wird von der App abgelehnt.", file=sys.stderr)
             if ticker not in meta_cache:
                 meta_cache[ticker] = lookup(ticker) or {}
             meta = meta_cache[ticker]
@@ -105,7 +113,7 @@ def main(path, lookup=chart_meta, resolver=resolve):
                 inv["etf_ticker"] if ISIN_RE.match(inv["etf_ticker"] or "") else "",
                 ticker,
                 meta.get("currency", "EUR"),
-                inv["custom_name"] or meta.get("longName") or meta.get("shortName") or ticker,
+                (inv["custom_name"] or meta.get("longName") or meta.get("shortName") or ticker)[:120],  # codec limit
                 float(inv["amount"]),
                 0 if recurring else 1,
                 day_number(parse_date(inv["start_date"])),

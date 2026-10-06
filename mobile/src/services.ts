@@ -36,7 +36,7 @@ function build(cfg: ServiceConfig): { provider: PriceProvider; prices: PriceStor
   }
 }
 
-const configKey = (cfg: ServiceConfig) => (cfg.id === 'eodhd' ? `eodhd:${cfg.key}` : cfg.id);
+export const configKey = (cfg: ServiceConfig) => (cfg.id === 'eodhd' ? `eodhd:${cfg.key}` : cfg.id);
 
 let current = 'yahoo';
 export const services = build({ id: 'yahoo' });

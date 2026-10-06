@@ -1,7 +1,7 @@
 // Demo mode: a sample depot and an offline price source, so the app can be tried (and
 // reviewed by Apple/Google) without a QR code, an account or a network connection.
 
-import { dayFromISO } from './dates';
+import { dayFromISO, dayFromMs } from './dates';
 import type { Listing, PriceProvider } from './provider';
 import { ProviderError } from './provider';
 import type { Depot, Series } from './types';
@@ -39,7 +39,7 @@ export class DemoProvider implements PriceProvider {
   async history(symbol: string, fromDay: number): Promise<Series> {
     if (!CATALOG[symbol]) throw new ProviderError('Im Demo-Modus gibt es nur die Beispiel-ETFs.', 'not_found');
     const now = this.now();
-    const all = walk(symbol, Math.floor(now / 86_400_000));
+    const all = walk(symbol, dayFromMs(now));
     const i = all.days.findIndex((d) => d >= fromDay);
     const days = i < 0 ? [] : all.days.slice(i);
     const closes = i < 0 ? [] : all.closes.slice(i);
@@ -48,7 +48,7 @@ export class DemoProvider implements PriceProvider {
 
   async resolve(query: string): Promise<Listing[]> {
     const q = query.trim().toUpperCase();
-    const until = Math.floor(this.now() / 86_400_000);
+    const until = dayFromMs(this.now());
     return Object.entries(CATALOG)
       .filter(([sym, c]) => c.isin && (c.isin === q || sym === q || c.name.toUpperCase().includes(q)))
       .map(([sym, c]) => ({ symbol: sym, name: c.name, currency: c.currency, exchange: 'Demo', price: walk(sym, until).closes.at(-1) ?? null }));
