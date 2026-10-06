@@ -65,8 +65,9 @@ sich später echte Universal Links / App Links ergänzen (dann öffnet der Link 
 ## Datenquelle
 
 Standard und empfohlen ist Yahoo Finance (kein Schlüssel). In den Einstellungen (Eltern-Modus)
-kann alternativ EODHD mit API-Schlüssel gewählt werden; der Schlüssel kann beim Teilen im Code
-mitgegeben werden und wird beim Import übernommen, wenn das Gerät noch Yahoo nutzt. Die
+kann alternativ EODHD mit API-Schlüssel gewählt werden; der Schlüssel wird beim Teilen standardmäßig
+mitgegeben und beim Import übernommen, wenn das Gerät noch Yahoo nutzt (beides abwählbar). Er ist
+Teil des Geräte-Backups. Die
 EODHD-Anbindung ist nach Dokumentation gebaut, aber noch nicht mit einem echten Schlüssel getestet.
 
 ## Demo-Modus

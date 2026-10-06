@@ -94,8 +94,11 @@ still uses Yahoo. `PRIVACY.md` (repo root) is the privacy policy linked from the
 - Codes are not signed. Anyone who has a link knows the depot id and could craft an "update"
   with other content (or a far-future `updatedAt`). Mitigation: the import screen lists what
   changes (new/removed/changed plans, amounts) before replacing a stored depot.
-- A shared API key is opt-in when sharing, and opt-in again when importing (checkbox, default
-  off), so a crafted link cannot silently reroute a device's price requests.
+- A shared API key travels along by default (owner's decision, so grandparents need no setup):
+  the share checkbox is pre-ticked, and the import checkbox "Datenquelle übernehmen" is
+  pre-ticked but visible, so a key from an unknown sender can be refused.
+- Key and PIN hash live in Preferences and are part of the device backup on purpose (owner's
+  decision: a new phone restored from backup keeps working without re-entering the key).
 - `carlofolio://` can be registered by other iOS apps; only Universal Links (own domain) fix
   that. Until then keep keys out of links unless needed.
 - Decoding refuses codes over 16,000 characters and stops inflating at 64 KB.

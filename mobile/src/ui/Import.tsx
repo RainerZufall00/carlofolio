@@ -17,11 +17,12 @@ export function Import({ code }: { code: string }) {
 
   const depot = shared?.depot;
   const existing = depot && state.depots.find((d) => d.id === depot.id);
-  // A shared API key is offered only if this device still uses the default source, and only
-  // adopted when ticked: a crafted link must not silently reroute this device's price requests.
+  // A shared API key is offered only if this device still uses the default source. It is
+  // pre-ticked so a code from the parents just works; the checkbox keeps it visible and
+  // lets the user refuse a key from a sender they don't know.
   const offeredProvider = shared?.provider && state.provider.id === 'yahoo' ? shared.provider : null;
   const keepOwnProvider = shared?.provider && state.provider.id !== 'yahoo';
-  const [takeProvider, setTakeProvider] = useState(false);
+  const [takeProvider, setTakeProvider] = useState(true);
   const adoptProvider = takeProvider ? offeredProvider : null;
   const changes = existing && depot ? diffPlans(existing, depot) : [];
 
@@ -99,8 +100,8 @@ export function Import({ code }: { code: string }) {
                 <span>
                   <strong>Datenquelle übernehmen (EODHD-Schlüssel)</strong>
                   <span className="muted small block">
-                    Der Code enthält einen API-Schlüssel. Nur ankreuzen, wenn du den Absender kennst: Die Kurse würden dann über sein
-                    EODHD-Konto geladen. Ohne Haken bleibt es bei Yahoo Finance.
+                    Der Code enthält einen API-Schlüssel. Die Kurse werden dann über das EODHD-Konto des Absenders geladen. Kennst du den Absender
+                    nicht, Haken entfernen: Dann bleibt es bei Yahoo Finance.
                   </span>
                 </span>
               </label>

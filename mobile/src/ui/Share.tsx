@@ -20,8 +20,9 @@ function qrPath(text: string): { d: string; size: number } {
 export function Share({ depot }: { depot: Depot }) {
   const { state } = useStore();
   const hasKey = state.provider.id !== 'yahoo';
-  // Opt-in: a key in the link ends up in chat histories, clipboards and screenshots.
-  const [withKey, setWithKey] = useState(false);
+  // On by default (owner's decision): grandparents get prices without setting anything up.
+  // The checkbox explains that the key then sits in chats, clipboards and screenshots.
+  const [withKey, setWithKey] = useState(true);
   const [link, setLink] = useState('');
   const [copied, setCopied] = useState(false);
 

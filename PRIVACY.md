@@ -48,8 +48,8 @@ der Google-Play-Dienste). Bilder werden weder gespeichert noch übertragen.
 
 ## Teilen von Depots
 
-Ein QR-Code oder Link enthält die Depotdaten (siehe oben) und, falls du das beim Teilen
-auswählst, den API-Schlüssel. Wenn du einen Link per Messenger oder E-Mail verschickst, gelten
+Ein QR-Code oder Link enthält die Depotdaten (siehe oben) und, wenn du EODHD nutzt,
+standardmäßig auch den API-Schlüssel (beim Teilen abwählbar). Wenn du einen Link per Messenger oder E-Mail verschickst, gelten
 für diese Übertragung die Bedingungen des jeweiligen Dienstes.
 
 Links verweisen auf eine Seite auf GitHub Pages (`rainerzufall00.github.io`), die das Depot an
@@ -98,7 +98,8 @@ or other depot contents are transmitted.
 (iOS: Google ML Kit; Android: Google Code Scanner of Google Play services). No images are stored
 or transmitted.
 
-**Sharing:** a QR code or link contains the depot data and, if you choose so, the API key. When
+**Sharing:** a QR code or link contains the depot data and, if you use EODHD, by default the API key
+(can be deselected when sharing). When
 sent via a messenger or e-mail, that service's terms apply. Links point to a GitHub Pages site
 that hands the depot to the app; the depot data is in the URL fragment (after "#") and is not
 sent to the server. GitHub processes technically necessary data such as your IP address when
