@@ -1,0 +1,71 @@
+// Persistence. App state (depots, mode, PIN) is a few KB of JSON in Preferences, which iOS
+// and Android include in the device backup. Price series go to the cache directory: they
+// are re-downloadable, so they stay out of backups.
+
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Preferences } from '@capacitor/preferences';
+import type { SeriesStorage } from './priceStore';
+import type { Depot, Series } from './types';
+
+export type Mode = 'parent' | 'viewer';
+
+export interface AppState {
+  v: 1;
+  mode: Mode | null;
+  depots: Depot[];
+  /** SHA-256 of salt+PIN guarding the parent mode on a grandparent's phone (not a security boundary). */
+  pin: { salt: string; hash: string } | null;
+}
+
+const STATE_KEY = 'state';
+export const EMPTY_STATE: AppState = { v: 1, mode: null, depots: [], pin: null };
+
+export async function loadState(): Promise<AppState> {
+  const { value } = await Preferences.get({ key: STATE_KEY });
+  if (!value) return EMPTY_STATE;
+  try {
+    const s = JSON.parse(value) as AppState;
+    return s?.v === 1 ? { ...EMPTY_STATE, ...s } : EMPTY_STATE;
+  } catch {
+    return EMPTY_STATE;
+  }
+}
+
+export const saveState = (s: AppState) => Preferences.set({ key: STATE_KEY, value: JSON.stringify(s) });
+
+let dirReady: Promise<unknown> | undefined;
+const seriesPath = (symbol: string) => `prices/${encodeURIComponent(symbol)}.json`;
+
+export const fileSeriesStorage: SeriesStorage = {
+  async load(symbol) {
+    try {
+      const { data } = await Filesystem.readFile({ path: seriesPath(symbol), directory: Directory.Cache, encoding: Encoding.UTF8 });
+      const s = JSON.parse(data as string) as Series;
+      return Array.isArray(s.days) && s.days.length === s.closes.length ? s : null;
+    } catch {
+      return null;
+    }
+  },
+  async save(series) {
+    // Create the folder once: parallel writeFile({recursive}) calls race on creating it.
+    dirReady ??= Filesystem.mkdir({ path: 'prices', directory: Directory.Cache, recursive: true }).catch(() => undefined);
+    await dirReady;
+    await Filesystem.writeFile({
+      path: seriesPath(series.symbol),
+      directory: Directory.Cache,
+      encoding: Encoding.UTF8,
+      data: JSON.stringify(series),
+    });
+  },
+};
+
+export async function hashPin(pin: string, salt: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + pin));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Short random id (base36). */
+export function newId(len = 10): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(len));
+  return Array.from(bytes, (b) => (b % 36).toString(36)).join('');
+}
