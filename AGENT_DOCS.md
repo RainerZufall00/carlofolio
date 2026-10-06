@@ -22,6 +22,9 @@ iOS uses CocoaPods (ML Kit has no Swift Package), deployment target 15.5. The iO
 universal (iPhone + iPad); the iPad allows all orientations (Split View / Slide Over).
 Layout: one column on phones; from 900px width `.split` puts hero + chart left and
 assets + purchases right, and depot cards form a grid. Form screens use `.screen.narrow`.
+Android phones and tablets share one APK; no orientation lock, config changes don't restart the
+activity, camera feature is optional. Without Google Play services there is no scanner: codes go
+out via `@capacitor/share` ("Als Nachricht senden") and are pasted on the Scan screen.
 
 ## 3. Structure
 ```text

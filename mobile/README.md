@@ -43,6 +43,13 @@ npx cap open android       # Android Studio → Run, oder Build → Generate Sig
 
 Eine signierte APK kann direkt installiert werden (Sideloading). Für den Play Store ein AAB erzeugen.
 
+Tablets: Dieselbe APK läuft auf Android-Handys und -Tablets (keine feste Ausrichtung, Drehen und
+Split-Screen ohne Neustart, ab 900 px Breite zweispaltig). Die Kamera ist optional deklariert,
+damit Tablets ohne Kamera nicht aus dem Play Store gefiltert werden. Geräte ohne Google-Dienste
+(z. B. Amazon Fire) haben keinen QR-Scanner: Dort den Code über „Als Nachricht senden“ schicken
+und unter „QR-Code scannen“ → „Code einfügen“ einfügen. Für den Play Store Screenshots für
+7- und 10-Zoll-Tablets hochladen.
+
 ## Aufbau
 
 ```

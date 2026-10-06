@@ -10,6 +10,7 @@ export function Scan() {
   const native = Capacitor.isNativePlatform();
   const [status, setStatus] = useState('');
   const [text, setText] = useState('');
+  const [noScanner, setNoScanner] = useState(false);
   const started = useRef(false);
 
   const scan = useCallback(async () => {
@@ -17,10 +18,17 @@ export function Scan() {
     try {
       if (Capacitor.getPlatform() === 'android') {
         // Android uses the Google code scanner (Play Services): no camera permission needed.
-        const { available } = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
+        // Devices without Google services (e.g. Amazon Fire tablets) have none: paste instead.
+        let available = false;
+        try {
+          ({ available } = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable());
+          if (!available) await BarcodeScanner.installGoogleBarcodeScannerModule();
+        } catch {
+          setNoScanner(true);
+          return;
+        }
         if (!available) {
-          setStatus('Scanner wird einmalig installiert, bitte kurz warten …');
-          await BarcodeScanner.installGoogleBarcodeScannerModule();
+          setStatus('Der Scanner wird einmalig geladen. Danach bitte erneut auf „Kamera öffnen“ tippen.');
           return;
         }
       } else {
@@ -49,7 +57,13 @@ export function Scan() {
   return (
     <div className="screen narrow">
       <Header title="QR-Code scannen" />
-      {native && (
+      {noScanner && (
+        <div className="banner">
+          Auf diesem Gerät gibt es keinen QR-Scanner (z. B. Tablets ohne Google-Dienste). Lass dir den Code als Text schicken,
+          etwa per E-Mail oder Messenger, und füge ihn unten ein.
+        </div>
+      )}
+      {native && !noScanner && (
         <section className="card center">
           <button className="btn primary block big" onClick={scan}>
             <ScanLine size={24} /> Kamera öffnen
@@ -58,7 +72,7 @@ export function Scan() {
         </section>
       )}
       <section className="card">
-        <Field label={native ? 'Oder Code einfügen' : 'Code einfügen'} hint="Den kopierten Text aus „Depot teilen“ hier einfügen.">
+        <Field label={native && !noScanner ? 'Oder Code einfügen' : 'Code einfügen'} hint="Den kopierten Text aus „Depot teilen“ hier einfügen.">
           <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="carlofolio://import?d=…" />
         </Field>
         <button className="btn block" disabled={!text.trim()} onClick={() => nav.replace({ name: 'import', code: text })}>

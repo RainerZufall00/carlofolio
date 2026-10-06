@@ -49,4 +49,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Tablets and Chromebooks without a (rear) camera stay installable: scanning is optional,
+         codes can also be pasted as text. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 </manifest>

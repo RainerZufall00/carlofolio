@@ -1,4 +1,6 @@
-import { Check, Copy } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { Share as NativeShare } from '@capacitor/share';
+import { Check, Copy, Send } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { encode } from 'uqr';
 import { depotLink } from '../core/codec';
@@ -20,6 +22,14 @@ export function Share({ depot }: { depot: Depot }) {
     void depotLink(depot).then(setLink);
   }, [depot]);
   const qr = useMemo(() => (link ? qrPath(link) : null), [link]);
+
+  // Native share sheet (mail, messenger, ...): for devices that can't scan, e.g. tablets
+  // without Google services or a camera. The receiver pastes the text under "QR-Code scannen".
+  const send = () =>
+    NativeShare.share({
+      title: `CarloFolio: ${depot.name}`,
+      text: `Depot „${depot.name}“ für CarloFolio. In der App „QR-Code scannen“ → „Code einfügen“ wählen und diesen Text einfügen:\n\n${link}`,
+    }).catch(() => undefined); // dismissed
 
   const copy = async () => {
     await navigator.clipboard.writeText(link);
@@ -43,6 +53,11 @@ export function Share({ depot }: { depot: Depot }) {
           <li>„QR-Code scannen“ wählen und diesen Code scannen.</li>
           <li>Nach Änderungen einfach erneut scannen: Das Depot wird aktualisiert.</li>
         </ol>
+        {Capacitor.isNativePlatform() && (
+          <button className="btn block" onClick={send} disabled={!link}>
+            <Send size={18} /> Als Nachricht senden
+          </button>
+        )}
         <button className="btn block" onClick={copy} disabled={!link}>
           {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? 'Kopiert' : 'Code als Text kopieren'}
         </button>
