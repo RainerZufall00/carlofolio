@@ -20,6 +20,8 @@ import { useStore } from '../state';
 
 interface Props {
   title: string;
+  /** Lines directly under the (large) title, above everything else. */
+  subtitle?: ReactNode;
   back?: boolean;
   /** Buttons at the end of the navigation bar. */
   actions?: ReactNode;
@@ -30,7 +32,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function Page({ title, back = true, actions, onRefresh, narrow, children }: Props) {
+export function Page({ title, subtitle, back = true, actions, onRefresh, narrow, children }: Props) {
   const { demo, endDemo } = useStore();
   const nav = useNav();
   return (
@@ -58,6 +60,7 @@ export function Page({ title, back = true, actions, onRefresh, narrow, children 
           </IonRefresher>
         )}
         <div className={narrow ? 'page narrow' : 'page'}>
+          {subtitle}
           {demo && (
             <div className="notice demo-notice">
               <span>Demo mit Beispieldaten, nichts wird gespeichert.</span>

@@ -39,9 +39,23 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
   const stats = asset ?? view;
   const chart = useMemo(() => sliceChart(view, asset?.ticker ?? null, range), [view, asset, range]);
 
+  // The grandchild is who the depot is for: their name on top, the grandparents below it.
+  const grandparents = depot.name.trim();
+  const kids = depot.children.map((c) => c.name.trim()).filter(Boolean);
+  const title = view.childId ? view.title : kids.length ? joinNames(kids) : grandparents || 'Depot';
+  const subtitle = title !== grandparents ? grandparents : '';
+
   return (
     <Page
-      title={depot.name || 'Depot'}
+      title={title}
+      subtitle={
+        <>
+          {subtitle && <p className="title-sub">{subtitle}</p>}
+          <p className="caption">
+            {refreshing ? 'Kurse werden aktualisiert …' : result.asOf ? `Stand ${fmtTime(result.asOf)}` : 'Kurse werden geladen …'}
+          </p>
+        </>
+      }
       back={!root}
       onRefresh={() => refresh(true)}
       actions={
@@ -61,9 +75,6 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
         )
       }
     >
-      <p className="caption">
-        {refreshing ? 'Kurse werden aktualisiert …' : result.asOf ? `Stand ${fmtTime(result.asOf)}` : 'Kurse werden geladen …'}
-      </p>
 
       {failed.length > 0 && !refreshing && (
         <div className="notice">Kurse konnten nicht aktualisiert werden. Angezeigt wird der letzte bekannte Stand.</div>
@@ -184,6 +195,11 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
       )}
     </Page>
   );
+}
+
+/** "Mia", "Mia & Ben", "Mia, Ben & Lea" */
+function joinNames(names: string[]): string {
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}` : names[0];
 }
 
 function sliceChart(view: PortfolioResult, ticker: string | null, range: Range): { days: number[]; values: Float64Array } {

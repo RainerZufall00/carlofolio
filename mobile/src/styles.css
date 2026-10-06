@@ -51,6 +51,7 @@
 /* Inset lists, tiles and notes share the same side margin as iOS grouped lists. */
 .tile,
 .notice,
+.title-sub,
 .caption,
 .list-footer,
 .footnote,
@@ -59,6 +60,13 @@
 .inset-segment {
   margin-left: 16px;
   margin-right: 16px;
+}
+/* Second line under the large title (e.g. the grandparents under the grandchild's name). */
+.title-sub {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-top: -4px;
+  margin-bottom: 2px;
 }
 .caption {
   color: var(--muted);
