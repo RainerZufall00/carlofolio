@@ -5,7 +5,9 @@ tests/fixtures/golden.json (what the old FastAPI engine computed). The TypeScrip
 engine is tested against golden.json, so these files are committed and this script
 is only needed again if the fixture scenario changes.
 
-Run (needs the backend's Python dependencies):
+The legacy backend was removed from the repository after the port. To regenerate, restore it at
+the repo root from the last commit that had it, then run (needs its Python dependencies):
+    git checkout c0aedf4 -- backend
     TZ=UTC python tests/parity/gen_golden.py
 """
 import json

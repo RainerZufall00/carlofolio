@@ -1,123 +1,76 @@
 # CarloFolio - Project Documentation (for LLM Agents)
 
-This document is intended to provide a comprehensive overview of the `CarloFolio` project architecture, tech stack, and codebase structure to assist future LLM agents in maintaining or expanding the application.
+## 1. Overview
+CarloFolio is an ETF savings-plan tracker for grandparents, shipped as an iOS and Android app
+(Capacitor). There is **no server and no account**: all data lives on the device.
 
-## 1. Project Overview
-CarloFolio (formerly ETF Tracker) is a Dockerized web application designed for family members (e.g., grandparents) to track their monthly ETF investments.
-- **Admin Portal**: Allows an administrator to create users (Admins, Parents, Grandparents). Admins can now manage all accounts, including those created by parents.
-- **Parent Portal (Family Management)**: Allows parents to manage portfolios for their children. They can create grandparent accounts, set a "Child Name" for the portfolio context, and manage individual investment plans.
-- **User Dashboard**: A read-only dashboard for users (Grandparents) to view their portfolio performance. Parents can also access these dashboards for each managed grandparent.
+- **Parent mode**: create depots (one per grandparent pair), children and savings plans; see
+  values; share a depot as a QR code.
+- **Grandparent (viewer) mode**: read-only dashboard. A depot arrives by scanning the parent's
+  QR code; scanning a newer code updates it (same depot id).
+- Prices come from Yahoo Finance's unofficial endpoints, fetched directly from the device.
+
+Until 2026-10 this was a self-hosted FastAPI + React web app (`backend/`, `frontend/`, Docker).
+It was removed after the port; it is in git history up to commit `c0aedf4`.
+`mobile/tools/export_legacy.py` turns that app's SQLite database into import codes.
 
 ## 2. Tech Stack
-- **Backend**: Python 3.13, FastAPI, SQLAlchemy (SQLite), Pydantic, PyJWT/Bcrypt (Authentication), `yfinance` (ETF data).
-- **Frontend**: React 19, TypeScript, React Router, Recharts (Charts), Axios, Lucide React (Icons), Vite (Build tool).
-- **Infrastructure**: Docker, Docker Compose, Nginx (Frontend serving), Uvicorn (Backend serving).
+React 19 + TypeScript, Vite, Capacitor 8 (`@capacitor/app`, `preferences`, `filesystem`),
+`@capacitor-mlkit/barcode-scanning` (QR scanning), `uqr` (QR generation), `lucide-react` (icons),
+Vitest. No chart library (plain SVG), no router, no HTTP client library.
+iOS uses CocoaPods (ML Kit has no Swift Package), deployment target 15.5.
 
-## 3. Directory Structure
+## 3. Structure
 ```text
-carlofolio/
-├── docker-compose.yml       # Orchestrates frontend and backend containers
-├── .env.example             # Template for security settings
-├── backend/
-│   ├── Dockerfile           # Python 3.13-slim base
-│   ├── requirements.txt     # Python dependencies
-│   ├── main.py              # FastAPI application setup and API routes
-│   ├── models.py            # SQLAlchemy database models
-│   ├── schemas.py           # Pydantic models for request/response validation
-│   ├── database.py          # SQLite connection and session management
-│   ├── auth.py              # JWT authentication and password hashing logic
-│   └── engine.py            # ETF calculation logic using yfinance
-└── frontend/
-    ├── Dockerfile           # Node build stage + Nginx serving stage
-    ├── nginx.conf           # SPA routing, /api proxy and security headers
-    ├── package.json         # React dependencies
-    ├── tsconfig.json        # TypeScript configuration
-    ├── vite.config.ts       # Vite configuration
-    ├── index.html           # React entry point HTML
-    └── src/
-        ├── index.tsx        # React entry point TSX
-        ├── App.tsx          # Main router and navigation
-        ├── App.css          # Global Vanilla CSS styles
-        ├── api.ts           # Axios instance with auth interceptor
-        └── pages/
-            ├── Login.tsx          # Login form
-            ├── AdminDashboard.tsx # System-wide user management
-            ├── ParentDashboard.tsx # Family and Grandparent management
-            └── UserDashboard.tsx  # Read-only user portfolio view (accessible by owners and parents)
+mobile/
+├── capacitor.config.ts   # appId, CapacitorHttp enabled (no CORS on device)
+├── vite.config.ts        # dev proxy /yq1 /yq2 -> Yahoo (browser development only)
+├── src/core/             # pure TS, no React, no I/O except yahoo.ts/storage.ts
+│   ├── types.ts          # Depot, Plan, Series, results
+│   ├── dates.ts          # integer day numbers, exchange-local day of a timestamp
+│   ├── engine.ts         # transactions, portfolio stats, chart data
+│   ├── provider.ts       # PriceProvider interface (add keyed providers here)
+│   ├── yahoo.ts          # the only Yahoo-specific code
+│   ├── priceStore.ts     # per-symbol cache: memory + disk, incremental, deduped
+│   ├── codec.ts          # Depot <-> QR payload (versioned, validated)
+│   └── storage.ts        # Preferences (state) + Filesystem cache dir (prices)
+├── src/state.tsx         # app state (debounced persistence), navigation stack, price refresh
+├── src/ui/               # screens
+├── tests/                # vitest; parity.test.ts vs legacy Python output
+├── tools/export_legacy.py
+├── android/ ios/         # native projects (generated by Capacitor, then configured)
 ```
 
-## 4. Data Models (SQLite via SQLAlchemy)
-The application uses SQLite as the database. The file `etf_tracker.db` is stored persistently via a Docker volume (`backend_data`).
+## 4. Data model
+Only `Depot` (id, name, children, plans, updatedAt) is stored and shared. A `Plan` stores the
+resolved `ticker`, `currency` and `name` (resolved once, in parent mode, from an ISIN), plus
+amount, type (`recurring`/`one_time`), start, execution day 1-28 and optional end date.
+Transactions, values and charts are **always derived** from plans + cached price series.
 
-### `users` table
-- `id` (Integer, Primary Key)
-- `username` (String, Unique)
-- `hashed_password` (String)
-- `role` (String: "admin", "parent", "grandparent")
-- `parent_id` (Integer, ForeignKey to `users.id` - used to link grandparents to parents)
-- `child_name` (String, nullable - name of the child for whom the portfolio is managed)
-- `display_names` (String, nullable - display name for grandparents, e.g., "Oma & Opa")
+## 5. Calculation rules (ported from the legacy backend, verified by tests/parity)
+- Recurring: first execution = `day` in the start month, or the next month if that is before
+  `start`; each execution on the first trading day >= target; stop at `end` / today.
+- One-off: first trading day >= start.
+- Price in EUR = close x FX close of the first FX trading day >= purchase day (current rate if none).
+- Current value = shares x `regularMarketPrice` x current FX. GBp uses GBPEUR=X x 0.01.
+- Chart: union of trading days from the first purchase; FX for each day = last FX close <= day.
+- ISIN resolution prefers EUR exchanges (XETRA/GER, then .F, ...; LSE last).
 
-## 5. Security & Hardening (v3.1 & Updates)
-The application is hardened for public VPS deployment:
-- **Non-Root Execution**: The backend container runs securely as a restricted non-root user (`appuser`).
-- **Automatic Volume Permissions**: To prevent `readonly database` errors when mounting existing SQLite volumes created by root, an `entrypoint.sh` script runs as root at startup to correct the volume's ownership (`chown`), and then uses `gosu` to drop privileges to `appuser` before starting the application.
-- **Environment Variables**: Sensitive data (`SECRET_KEY`, `SETUP_TOKEN`) is moved to a `.env` file (mode `600`).
-- **Local authentication only**: Username + password -> JWT. Proxy-header authentication
-  (`Remote-User` / `X-Forwarded-User`) was **removed on purpose** — it trusted a client-supplied
-  header with no trusted-proxy check, which allowed unauthenticated admin impersonation.
-  Do not reintroduce it without a shared secret or source-IP allow-list plus header stripping at
-  every proxy hop.
-- **JWT Security**: `SECRET_KEY` is mandatory and must be at least 32 characters. The backend
-  **refuses to start** without it — there is no insecure fallback key.
-- **No default credentials**: Every account creation path (`/setup`, `/admin/users`,
-  `/parent/grandparents`) requires an explicit password. `"********"` is only a "leave unchanged"
-  sentinel on update forms and is rejected as a new password.
-- **Guarded first-run setup**: `POST /setup` requires the out-of-band `SETUP_TOKEN` header
-  (`X-Setup-Token`). Without `SETUP_TOKEN` in the environment the endpoint is disabled, so an empty
-  user table (wiped volume, fresh deploy) cannot be claimed by the first visitor from the internet.
-- **No public API docs**: `/docs`, `/redoc` and `/openapi.json` are disabled unless `ENABLE_DOCS=true`.
-- **Security headers**: `frontend/nginx.conf` sets HSTS, CSP, `X-Frame-Options`, `nosniff`,
-  `Referrer-Policy` and `Permissions-Policy` on every response.
-- **Sync route handlers**: all routes and dependencies are plain `def`, never `async def`. They do
-  blocking work (SQLAlchemy, bcrypt, `requests` to Yahoo), and FastAPI only offloads *sync* handlers
-  to a threadpool — an `async def` handler blocks the single event loop for every other user.
-  Measured: 20 concurrent logins stalled unrelated requests for 5+ seconds before this was fixed.
-  Rate limiting still belongs at the reverse proxy (`limit_req` / Pangolin), and the app runs a
-  single uvicorn worker on purpose — extra workers would contend on the SQLite file and re-run the
-  startup recalculation per worker.
-- **Volume Isolation**: In production, only the database directory is mounted as a volume.
+## 6. Efficiency rules
+- One Yahoo request per symbol per refresh, shared across depots; tail-only after the first
+  fetch; refresh at most every 15 min (or on demand); max 4 in parallel; stale data stays usable.
+- Engine is O(days x tickers + transactions); FX conversion memoized per depot computation.
+- Lists compute totals without charts; charts are thinned to the pixel width.
+- Formatters (`src/format.ts`) are created once.
 
-## 6. Calculation Logic & API Reliability (v3.2 Update)
-- **Currency Fix**: ISIN-to-Ticker resolution prioritizes European exchanges (XETRA `.DE`, Frankfurt `.F`, etc.) to ensure calculations use EUR instead of GBP/USD. 
-- **API Optimization**: Calculations are performed **only** when an investment is created or deleted. The results are persisted in the `transactions` table. This prevents hitting Yahoo Finance rate limits on every dashboard view.
-- **Data Persistence Strategy**: Existing transactions for an investment are only deleted if the API successfully returns new data. If the API fails (e.g., rate-limited), the old data remains visible instead of showing an empty dashboard.
+## 7. QR payload (codec.ts)
+`carlofolio://import?d=z1.<base64url(deflate-raw(JSON tuple))>` (`j1.` = uncompressed).
+Tuple v1: `[1, id, name, updatedAtSec, [[childId, name]], [[planId, isin, ticker, currency,
+name, amount, type(0 recurring|1 one-off), startDay, day, endDay|0, childIndex|-1]]]`.
+Bump the version for incompatible changes; old apps then ask the user to update.
 
-## 7. VPS Deployment Guide
-To deploy CarloFolio to a VPS (e.g., via Nginx Reverse Proxy):
-
-### 1. Files to Copy
-Copy `backend/`, `frontend/`, `docker-compose.yml`, and `.env.example` (rename to `.env`).
-
-### 2. Configuration (`.env`)
-Set `SECRET_KEY` (mandatory, `openssl rand -hex 32`) and `PUBLIC_URL_API`
-(e.g., `https://portfolio.yourdomain.com/api`). For the very first start, also set `SETUP_TOKEN`
-(`openssl rand -hex 16`); remove it again once the admin account exists. Run `chmod 600 .env`.
-
-### 3. Nginx Reverse Proxy (Example)
-```nginx
-server {
-    server_name portfolio.yourdomain.com;
-    location / { proxy_pass http://localhost:3000; }
-    location /api/ { proxy_pass http://localhost:8000/; }
-}
-```
-
-## 8. Roadmap & Strategic Planning
-### Version 4.0: Multi-Child Support
-- **Architecture**: Introduce a `children` table to allow a 1:N relationship between Parents and Children.
-- **Data Migration**: Existing `child_name` data from the `users` table will be migrated to the new table to ensure no data loss.
-
-## 9. Development Notes
-- **Styling**: Pure Vanilla CSS. Do not use UI frameworks.
-- **TypeScript**: Always update interfaces in all dashboard files when changing user models.
+## 8. Development notes
+- Styling: plain CSS with tokens in `src/styles.css` (light + dark). No UI frameworks.
+- UI text is German. Grandparent-facing screens: large type, 44px+ touch targets,
+  gain/loss always with an arrow, not color alone.
+- `npm test`, `npm run typecheck`, `npm run build` must pass.

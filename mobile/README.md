@@ -62,3 +62,12 @@ Werte und Charts werden bei jeder Anzeige aus Sparplan + Kursreihe berechnet (Mi
 Kursdaten (`tests/parity/gen_golden.py`). Die neue Rechenlogik muss diese auf den Cent treffen.
 Eine bewusste Abweichung: Am ersten Charttag nutzte das alte Backend den Wechselkurs des
 Folgetags (Fehler im Abrufzeitraum). Die App verwendet den Kurs des Kauftags.
+
+## Umzug vom alten Server
+
+1. Datenbank vom Server holen: `docker compose cp backend:/app/data/etf_tracker.db .`
+2. `python3 mobile/tools/export_legacy.py etf_tracker.db`: gibt pro Großeltern-Konto einen Link aus
+   (braucht Internet, um Währung und Namen bei Yahoo nachzuschlagen).
+3. In der App (Eltern-Modus) „QR-Code scannen“ → „Code einfügen“ → Link einfügen → übernehmen.
+4. Depot prüfen, dann über „Teilen“ den QR-Code auf dem Handy der Großeltern scannen.
+5. Danach den Server abschalten (`docker compose down`). Das Datenbank-Backup aufheben.
