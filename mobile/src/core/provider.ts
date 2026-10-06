@@ -9,7 +9,7 @@ export interface Listing {
   price: number | null;
 }
 
-/** Source of prices. Only yahoo.ts exists today; a keyed provider (e.g. EODHD) plugs in here. */
+/** Source of prices: yahoo.ts (no key, default), eodhd.ts (API key), demo.ts (offline sample data). */
 export interface PriceProvider {
   readonly id: string;
   /** ISIN or ticker -> best listings first (EUR exchanges preferred). */
@@ -21,7 +21,7 @@ export interface PriceProvider {
 export class ProviderError extends Error {
   constructor(
     message: string,
-    readonly kind: 'network' | 'rate_limited' | 'not_found' | 'bad_response',
+    readonly kind: 'network' | 'rate_limited' | 'not_found' | 'bad_response' | 'auth' | 'quota',
   ) {
     super(message);
   }

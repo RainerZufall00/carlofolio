@@ -1,9 +1,10 @@
 import { App as CapApp } from '@capacitor/app';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { demoDepot } from './core/demo';
 import { requiredSymbols } from './core/engine';
 import { type AppState, EMPTY_STATE, loadState, saveState, type Mode } from './core/storage';
 import type { Depot } from './core/types';
-import { prices } from './services';
+import { configure, services } from './services';
 
 // --- Navigation ---------------------------------------------------------------------------
 
@@ -36,6 +37,10 @@ interface Store {
   saveDepot(d: Depot): void;
   deleteDepot(id: string): void;
   setMode(m: Mode): void;
+  /** Demo mode: sample depot + offline prices, nothing is saved. */
+  demo: boolean;
+  startDemo(): void;
+  endDemo(): void;
 }
 
 // --- Prices -------------------------------------------------------------------------------
@@ -76,13 +81,18 @@ export function Providers({ children }: { children: ReactNode }) {
     if (pending.current) void saveState(pending.current);
     pending.current = null;
   }, []);
+  const [demo, setDemo] = useState(false);
+  const demoRef = useRef(false);
+  demoRef.current = demo;
   const update = useCallback(
     (fn: (s: AppState) => AppState) => {
       setState((prev) => {
         const next = fn(prev);
-        pending.current = next;
-        clearTimeout(timer.current);
-        timer.current = setTimeout(flush, 400);
+        if (!demoRef.current) {
+          pending.current = next;
+          clearTimeout(timer.current);
+          timer.current = setTimeout(flush, 400);
+        }
         return next;
       });
     },
@@ -96,23 +106,6 @@ export function Providers({ children }: { children: ReactNode }) {
       window.removeEventListener('pagehide', flush);
     };
   }, [flush]);
-  const store = useMemo<Store>(
-    () => ({
-      state,
-      ready,
-      update,
-      saveDepot: (d) =>
-        update((s) => {
-          const depot = { ...d, updatedAt: Date.now() };
-          const i = s.depots.findIndex((x) => x.id === d.id);
-          return { ...s, depots: i < 0 ? [...s.depots, depot] : s.depots.map((x, j) => (j === i ? depot : x)) };
-        }),
-      deleteDepot: (id) => update((s) => ({ ...s, depots: s.depots.filter((d) => d.id !== id) })),
-      setMode: (mode) => update((s) => ({ ...s, mode })),
-    }),
-    [state, ready, update],
-  );
-
   // Navigation
   const [stack, setStack] = useState<Screen[]>([{ name: 'home' }]);
   const nav = useMemo<Nav>(
@@ -126,6 +119,35 @@ export function Providers({ children }: { children: ReactNode }) {
     }),
     [stack],
   );
+  const store = useMemo<Store>(
+    () => ({
+      state,
+      ready,
+      update,
+      saveDepot: (d) =>
+        update((s) => {
+          const depot = { ...d, updatedAt: Date.now() };
+          const i = s.depots.findIndex((x) => x.id === d.id);
+          return { ...s, depots: i < 0 ? [...s.depots, depot] : s.depots.map((x, j) => (j === i ? depot : x)) };
+        }),
+      deleteDepot: (id) => update((s) => ({ ...s, depots: s.depots.filter((d) => d.id !== id) })),
+      setMode: (mode) => update((s) => ({ ...s, mode })),
+      demo,
+      startDemo: () => {
+        flush();
+        setDemo(true);
+        setState({ ...EMPTY_STATE, mode: 'parent', depots: [demoDepot()] });
+        setStack([{ name: 'home' }]);
+      },
+      endDemo: () => {
+        setDemo(false);
+        setStack([{ name: 'home' }]);
+        void loadState().then(setState);
+      },
+    }),
+    [state, ready, update, demo, flush],
+  );
+
   const stackRef = useRef(stack);
   stackRef.current = stack;
   useEffect(() => {
@@ -142,6 +164,10 @@ export function Providers({ children }: { children: ReactNode }) {
     return () => subs.forEach((p) => p.then((h) => h.remove()));
   }, []);
 
+  // Price source: the parent's choice from the settings, or the offline demo source.
+  const svcKey = demo ? 'demo' : state.provider.id === 'eodhd' ? `eodhd:${state.provider.key}` : 'yahoo';
+  useMemo(() => configure(demo ? { id: 'demo' } : state.provider), [svcKey]);
+
   // Prices: show the disk cache immediately, then refresh in the background.
   // Keyed by content, so edits that don't change symbols or start dates (a name) don't re-trigger loading.
   const needAll = requiredSymbols(state.depots);
@@ -155,19 +181,20 @@ export function Providers({ children }: { children: ReactNode }) {
       if (!need.size) return;
       setRefreshing(true);
       try {
-        const errors = await prices.refresh(need, force);
+        const errors = await services.prices.refresh(need, force);
         setFailed([...errors.keys()]);
       } finally {
         setRefreshing(false);
         setVersion((v) => v + 1);
       }
     },
-    [need],
+    // svcKey: a new price source means a new store to fill.
+    [need, svcKey],
   );
   useEffect(() => {
     if (!ready || !need.size) return;
     let live = true;
-    prices.loadCached(need.keys()).then(() => {
+    services.prices.loadCached(need.keys()).then(() => {
       if (!live) return;
       setVersion((v) => v + 1);
       void refresh();
@@ -177,7 +204,7 @@ export function Providers({ children }: { children: ReactNode }) {
     };
   }, [ready, need, refresh]);
   useEffect(() => {
-    // Back in the foreground: refresh if the cache is older than its max age.
+    // Back in the foreground: refresh if the prices are from an earlier day.
     const sub = CapApp.addListener('resume', () => void refresh());
     return () => void sub.then((h) => h.remove());
   }, [refresh]);

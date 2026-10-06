@@ -50,18 +50,47 @@ damit Tablets ohne Kamera nicht aus dem Play Store gefiltert werden. Geräte ohn
 und unter „QR-Code scannen“ → „Code einfügen“ einfügen. Für den Play Store Screenshots für
 7- und 10-Zoll-Tablets hochladen.
 
+## Teilen, Links und Landing-Page
+
+Ein Depot wird als QR-Code oder Link geteilt: `https://rainerzufall00.github.io/carlofolio/i/#z1.…`.
+Die Depotdaten stehen hinter dem `#` und gehen nie an einen Server. Die Seite (`docs/i/` im Repo)
+öffnet die App über `carlofolio://` (Android: `intent://`, mit Play-Store-Fallback, sobald die
+Store-Links in `docs/i/index.html` eingetragen sind). Der QR-Code enthält denselben Link, also
+funktioniert auch die normale Kamera-App.
+
+Einmalig einrichten: GitHub → *Settings → Pages → Branch `main`, Ordner `/docs`*. Ändert sich
+die Adresse (eigene Domain), `SHARE_URL` in `src/config.ts` anpassen. Mit eigener Domain lassen
+sich später echte Universal Links / App Links ergänzen (dann öffnet der Link die App direkt).
+
+## Datenquelle
+
+Standard und empfohlen ist Yahoo Finance (kein Schlüssel). In den Einstellungen (Eltern-Modus)
+kann alternativ EODHD mit API-Schlüssel gewählt werden; der Schlüssel kann beim Teilen im Code
+mitgegeben werden und wird beim Import übernommen, wenn das Gerät noch Yahoo nutzt. Die
+EODHD-Anbindung ist nach Dokumentation gebaut, aber noch nicht mit einem echten Schlüssel getestet.
+
+## Demo-Modus
+
+„Erst einmal ausprobieren (Demo)“ auf dem Startbildschirm: Beispieldepot mit erfundenen,
+offline erzeugten Kursen, nichts wird gespeichert. Gedacht zum Ausprobieren und für die
+App-Store-Prüfung (im Prüfhinweis erwähnen).
+
 ## Aufbau
 
 ```
 src/core/      reines TypeScript, ohne React, vollständig getestet
   engine.ts      Transaktionen + Depotwerte + Chartdaten (Port des alten Python-Backends)
-  yahoo.ts       einzige Stelle, die Yahoo kennt (Suche, Kurshistorie)
-  provider.ts    Schnittstelle für Kursanbieter (weitere mit API-Schlüssel hier andocken)
+  yahoo.ts       Yahoo Finance (Standard, ohne Schlüssel)
+  eodhd.ts       EODHD (API-Schlüssel), übersetzt Yahoo-Ticker
+  demo.ts        Demo: Beispieldepot + Offline-Kurse
+  provider.ts    Schnittstelle für Kursanbieter
   priceStore.ts  Kurscache: 1 Anfrage pro Wertpapier, inkrementell, höchstens 1x pro Tag
   codec.ts       Depot <-> QR-Code (kompaktes JSON, deflate, base64url, Validierung)
   storage.ts     Depots in Preferences (im Geräte-Backup), Kurse im Cache-Ordner
 src/ui/        Bildschirme (DepotView, Editor, PlanForm, Share, Scan, Import, Settings)
-src/state.tsx  App-Zustand, Navigation, Kurs-Aktualisierung
+src/state.tsx  App-Zustand, Navigation, Kurs-Aktualisierung, Demo
+src/services.ts aktive Datenquelle (umschaltbar)
+src/config.ts  Repo-, Datenschutz- und Teilen-URL
 tests/         Vitest; tests/parity vergleicht mit dem alten FastAPI-Backend
 ```
 

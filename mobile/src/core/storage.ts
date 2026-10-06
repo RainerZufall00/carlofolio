@@ -5,7 +5,7 @@
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Preferences } from '@capacitor/preferences';
 import type { SeriesStorage } from './priceStore';
-import type { Depot, Series } from './types';
+import type { Depot, ProviderConfig, Series } from './types';
 
 export type Mode = 'parent' | 'viewer';
 
@@ -15,10 +15,12 @@ export interface AppState {
   depots: Depot[];
   /** SHA-256 of salt+PIN guarding the parent mode on a grandparent's phone (not a security boundary). */
   pin: { salt: string; hash: string } | null;
+  /** Price source; a key is stored here in app storage (it is a market-data key, not a secret of the user). */
+  provider: ProviderConfig;
 }
 
 const STATE_KEY = 'state';
-export const EMPTY_STATE: AppState = { v: 1, mode: null, depots: [], pin: null };
+export const EMPTY_STATE: AppState = { v: 1, mode: null, depots: [], pin: null, provider: { id: 'yahoo' } };
 
 export async function loadState(): Promise<AppState> {
   const { value } = await Preferences.get({ key: STATE_KEY });
@@ -33,31 +35,33 @@ export async function loadState(): Promise<AppState> {
 
 export const saveState = (s: AppState) => Preferences.set({ key: STATE_KEY, value: JSON.stringify(s) });
 
-let dirReady: Promise<unknown> | undefined;
-const seriesPath = (symbol: string) => `prices/${encodeURIComponent(symbol)}.json`;
+/** Price series as JSON files in the cache directory, one folder per provider. */
+export function fileSeriesStorage(dir: string): SeriesStorage {
+  let dirReady: Promise<unknown> | undefined;
+  const path = (symbol: string) => `${dir}/${encodeURIComponent(symbol)}.json`;
+  return {
+    async load(symbol) {
+      try {
+        const { data } = await Filesystem.readFile({ path: path(symbol), directory: Directory.Cache, encoding: Encoding.UTF8 });
+        const s = JSON.parse(data as string) as Series;
+        return Array.isArray(s.days) && s.days.length === s.closes.length ? s : null;
+      } catch {
+        return null;
+      }
+    },
+    async save(series) {
+      // Create the folder once: parallel writeFile({recursive}) calls race on creating it.
+      dirReady ??= Filesystem.mkdir({ path: dir, directory: Directory.Cache, recursive: true }).catch(() => undefined);
+      await dirReady;
+      await Filesystem.writeFile({ path: path(series.symbol), directory: Directory.Cache, encoding: Encoding.UTF8, data: JSON.stringify(series) });
+    },
+  };
+}
 
-export const fileSeriesStorage: SeriesStorage = {
-  async load(symbol) {
-    try {
-      const { data } = await Filesystem.readFile({ path: seriesPath(symbol), directory: Directory.Cache, encoding: Encoding.UTF8 });
-      const s = JSON.parse(data as string) as Series;
-      return Array.isArray(s.days) && s.days.length === s.closes.length ? s : null;
-    } catch {
-      return null;
-    }
-  },
-  async save(series) {
-    // Create the folder once: parallel writeFile({recursive}) calls race on creating it.
-    dirReady ??= Filesystem.mkdir({ path: 'prices', directory: Directory.Cache, recursive: true }).catch(() => undefined);
-    await dirReady;
-    await Filesystem.writeFile({
-      path: seriesPath(series.symbol),
-      directory: Directory.Cache,
-      encoding: Encoding.UTF8,
-      data: JSON.stringify(series),
-    });
-  },
-};
+export function memorySeriesStorage(): SeriesStorage {
+  const m = new Map<string, Series>();
+  return { load: async (s) => m.get(s) ?? null, save: async (s) => void m.set(s.symbol, s) };
+}
 
 export async function hashPin(pin: string, salt: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + pin));

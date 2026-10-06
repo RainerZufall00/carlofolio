@@ -1,9 +1,9 @@
-import { Baby, ScanLine, Users } from 'lucide-react';
+import { Baby, PlayCircle, ScanLine, Users } from 'lucide-react';
 import { useNav, useStore } from '../state';
 
 export function Welcome() {
   const nav = useNav();
-  const { setMode } = useStore();
+  const { setMode, startDemo } = useStore();
   return (
     <div className="screen narrow welcome">
       <div className="brand">
@@ -16,6 +16,9 @@ export function Welcome() {
       </button>
       <button className="btn block big" onClick={() => setMode('parent')}>
         <Users size={24} /> Ich richte Depots ein
+      </button>
+      <button className="btn block" onClick={startDemo}>
+        <PlayCircle size={20} /> Erst einmal ausprobieren (Demo)
       </button>
       <p className="muted small center">Alle Daten bleiben auf diesem Gerät. Kein Konto, keine Anmeldung.</p>
     </div>

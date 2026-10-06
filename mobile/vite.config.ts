@@ -17,6 +17,7 @@ export default defineConfig({
     proxy: {
       '/yq1': yahooProxy('query1.finance.yahoo.com'),
       '/yq2': yahooProxy('query2.finance.yahoo.com'),
+      '/eod': { target: 'https://eodhd.com', changeOrigin: true, rewrite: (path: string) => path.replace(/^\/eod/, '') },
     },
   },
   test: { environment: 'node' },

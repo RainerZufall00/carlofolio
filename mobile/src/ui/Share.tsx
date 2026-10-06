@@ -3,8 +3,10 @@ import { Share as NativeShare } from '@capacitor/share';
 import { Check, Copy, Send } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { encode } from 'uqr';
-import { depotLink } from '../core/codec';
+import { encodeDepot } from '../core/codec';
 import type { Depot } from '../core/types';
+import { shareLink } from '../config';
+import { useStore } from '../state';
 import { Header } from './common';
 
 /** QR modules as one SVG path (one DOM node instead of one per module). */
@@ -16,21 +18,25 @@ function qrPath(text: string): { d: string; size: number } {
 }
 
 export function Share({ depot }: { depot: Depot }) {
+  const { state } = useStore();
+  const hasKey = state.provider.id !== 'yahoo';
+  const [withKey, setWithKey] = useState(true);
   const [link, setLink] = useState('');
   const [copied, setCopied] = useState(false);
+
   useEffect(() => {
-    void depotLink(depot).then(setLink);
-  }, [depot]);
+    void encodeDepot(depot, hasKey && withKey ? state.provider : undefined).then((p) => setLink(shareLink(p)));
+  }, [depot, hasKey, withKey, state.provider]);
+  // The QR code holds the same https link: scanned with the normal camera app it opens the
+  // landing page, which hands over to the app; the in-app scanner reads it directly.
   const qr = useMemo(() => (link ? qrPath(link) : null), [link]);
 
-  // Native share sheet (mail, messenger, ...): for devices that can't scan, e.g. tablets
-  // without Google services or a camera. The receiver pastes the text under "QR-Code scannen".
-  const send = () =>
-    NativeShare.share({
-      title: `CarloFolio: ${depot.name}`,
-      text: `Depot „${depot.name}“ für CarloFolio. In der App „QR-Code scannen“ → „Code einfügen“ wählen und diesen Text einfügen:\n\n${link}`,
-    }).catch(() => undefined); // dismissed
-
+  const message = `Depot „${depot.name}“ für die CarloFolio-App. Zum Übernehmen antippen:\n${link}`;
+  const send = async () => {
+    if (Capacitor.isNativePlatform()) await NativeShare.share({ title: `CarloFolio: ${depot.name}`, text: message }).catch(() => undefined);
+    else if (navigator.share) await navigator.share({ title: `CarloFolio: ${depot.name}`, text: message }).catch(() => undefined);
+    else await copy();
+  };
   const copy = async () => {
     await navigator.clipboard.writeText(link);
     setCopied(true);
@@ -49,22 +55,36 @@ export function Share({ depot }: { depot: Depot }) {
           </svg>
         )}
         <ol className="steps">
-          <li>CarloFolio auf dem Handy der Großeltern installieren und öffnen.</li>
-          <li>„QR-Code scannen“ wählen und diesen Code scannen.</li>
-          <li>Nach Änderungen einfach erneut scannen: Das Depot wird aktualisiert.</li>
+          <li>CarloFolio auf dem Handy oder Tablet der Großeltern installieren.</li>
+          <li>Diesen Code mit der Kamera scannen, oder den Link schicken und dort antippen.</li>
+          <li>Nach Änderungen einfach erneut teilen: Das Depot wird aktualisiert.</li>
         </ol>
-        {Capacitor.isNativePlatform() && (
-          <button className="btn block" onClick={send} disabled={!link}>
-            <Send size={18} /> Als Nachricht senden
-          </button>
-        )}
+        <button className="btn primary block" onClick={send} disabled={!link}>
+          <Send size={18} /> Link senden
+        </button>
         <button className="btn block" onClick={copy} disabled={!link}>
-          {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? 'Kopiert' : 'Code als Text kopieren'}
+          {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? 'Kopiert' : 'Link kopieren'}
         </button>
         <p className="muted small">
-          Der Code enthält nur Namen und Sparpläne ({depot.plans.length}), keine Zugangsdaten und keine Kontoinformationen.
+          Der Code enthält nur Namen und Sparpläne ({depot.plans.length}), keine Kontodaten. Die Daten stehen im Link hinter dem „#“ und
+          werden beim Öffnen nicht an einen Server übertragen.
         </p>
       </section>
+
+      {hasKey && (
+        <section className="card">
+          <label className="check">
+            <input type="checkbox" checked={withKey} onChange={(e) => setWithKey(e.target.checked)} />
+            <span>
+              <strong>API-Schlüssel mitgeben</strong>
+              <span className="muted small block">
+                Dann lädt das andere Gerät die Kurse ebenfalls über EODHD. Wer den Code oder Link hat, kann den Schlüssel nutzen; alle
+                Geräte teilen sich sein Tageslimit. Ohne Schlüssel nutzt das andere Gerät Yahoo Finance.
+              </span>
+            </span>
+          </label>
+        </section>
+      )}
     </div>
   );
 }

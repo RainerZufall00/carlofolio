@@ -4,7 +4,7 @@ import { lowerBound, today } from '../core/dates';
 import { computeDepot } from '../core/engine';
 import type { Depot, PortfolioResult } from '../core/types';
 import { fmtDay, fmtEur, fmtShares, fmtTime } from '../format';
-import { prices } from '../services';
+import { services } from '../services';
 import { useNav, usePrices, useStore } from '../state';
 import { Chart } from './Chart';
 import { Delta, Header, Segmented } from './common';
@@ -19,7 +19,7 @@ export function DepotView({ depot }: { depot: Depot }) {
   const parent = state.mode === 'parent';
 
   // `version` changes whenever the price store gets new data.
-  const result = useMemo(() => computeDepot(depot, prices.get, today()), [depot, version]);
+  const result = useMemo(() => computeDepot(depot, services.prices.get, today()), [depot, version]);
 
   // Views worth a tab: overall plus children that actually hold something.
   const views = useMemo(() => {

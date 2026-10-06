@@ -1,5 +1,8 @@
 export type PlanType = 'recurring' | 'one_time';
 
+/** Where prices come from. Yahoo needs no key; keyed providers can travel along in a share code. */
+export type ProviderConfig = { id: 'yahoo' } | { id: 'eodhd'; key: string };
+
 /** One savings plan or one-off purchase. Ticker, currency and name are resolved once, when the plan is created. */
 export interface Plan {
   id: string;

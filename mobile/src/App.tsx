@@ -10,6 +10,21 @@ import { Share } from './ui/Share';
 import { Welcome } from './ui/Welcome';
 
 export function App() {
+  const { demo, endDemo } = useStore();
+  return (
+    <>
+      {demo && (
+        <div className="demo-bar" role="status">
+          Demo mit Beispieldaten, nichts wird gespeichert.
+          <button onClick={endDemo}>Beenden</button>
+        </div>
+      )}
+      <Screen />
+    </>
+  );
+}
+
+function Screen() {
   const { state, ready } = useStore();
   const { screen } = useNav();
   if (!ready) return null;

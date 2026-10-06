@@ -76,7 +76,19 @@ Transactions, values and charts are **always derived** from plans + cached price
 `carlofolio://import?d=z1.<base64url(deflate-raw(JSON tuple))>` (`j1.` = uncompressed).
 Tuple v1: `[1, id, name, updatedAtSec, [[childId, name]], [[planId, isin, ticker, currency,
 name, amount, type(0 recurring|1 one-off), startDay, day, endDay|0, childIndex|-1]]]`.
+Optional 7th element `[providerId, apiKey]` when the sender shares a keyed provider.
+Shared as `https://rainerzufall00.github.io/carlofolio/i/#<payload>` (`SHARE_URL` in
+`src/config.ts`; landing page in `docs/i/`, served by GitHub Pages from `/docs`). The QR code
+holds the same link. The app also accepts `carlofolio://import?d=<payload>` and bare payloads.
 Bump the version for incompatible changes; old apps then ask the user to update.
+
+## 7b. Providers, demo
+`services.ts` holds the active `PriceProvider` + `PriceStore` and swaps them on
+`configure()`: Yahoo (default, cache dir `prices/`), EODHD (`prices-eodhd/`, plans keep
+Yahoo-style tickers, `eodhd.ts` translates; FX via inverted `EURxxx.FOREX`) and the demo
+(`demo.ts`, offline deterministic prices, in-memory cache, state not persisted).
+The provider config is part of `AppState`; an import adopts a shared key only if the device
+still uses Yahoo. `PRIVACY.md` (repo root) is the privacy policy linked from the app.
 
 ## 8. Development notes
 - Styling: plain CSS with tokens in `src/styles.css` (light + dark). No UI frameworks.

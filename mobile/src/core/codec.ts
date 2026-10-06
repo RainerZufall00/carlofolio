@@ -3,22 +3,30 @@
 // Format v1: positional JSON arrays (no key names), dates as day numbers, then deflate-raw
 // (built-in CompressionStream, no library) and base64url. Prefix "z1." = compressed,
 // "j1." = uncompressed fallback for engines without CompressionStream.
-// A payload arrives from a camera, so decode() validates every field.
+// A payload arrives from a camera or a chat message, so decode validates every field.
+// Optional 7th element: the sender's price provider incl. API key ([id, key]).
 
 import { dayFromISO, isoFromDay } from './dates';
-import type { Child, Depot, Plan } from './types';
+import type { Child, Depot, Plan, ProviderConfig } from './types';
 
+/** Custom URL scheme the app registers (iOS/Android). */
 export const LINK_PREFIX = 'carlofolio://import?d=';
+
+export interface Shared {
+  depot: Depot;
+  /** Provider the sender shared along (never 'yahoo': that is the default anyway). */
+  provider: Exclude<ProviderConfig, { id: 'yahoo' }> | null;
+}
 const VERSION = 1;
 
 export class CodecError extends Error {}
 
 type PlanTuple = [string, string, string, string, string, number, 0 | 1, number, number, number, number];
-type DepotTuple = [number, string, string, number, [string, string][], PlanTuple[]];
+type DepotTuple = [number, string, string, number, [string, string][], PlanTuple[], ...[string, string][]];
 
-function toTuple(d: Depot): DepotTuple {
+function toTuple(d: Depot, provider?: ProviderConfig): DepotTuple {
   const childIdx = new Map(d.children.map((c, i) => [c.id, i]));
-  return [
+  const tuple: DepotTuple = [
     VERSION,
     d.id,
     d.name,
@@ -38,6 +46,8 @@ function toTuple(d: Depot): DepotTuple {
       p.childId != null ? (childIdx.get(p.childId) ?? -1) : -1,
     ]),
   ];
+  if (provider && provider.id !== 'yahoo') tuple.push([provider.id, provider.key]);
+  return tuple;
 }
 
 const isStr = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
@@ -52,9 +62,9 @@ function bad(what: string): never {
   throw new CodecError(`Ungültiger Code (${what})`);
 }
 
-function fromTuple(t: unknown): Depot {
+function fromTuple(t: unknown): Shared {
   if (!Array.isArray(t)) bad('Aufbau');
-  const [v, id, name, updated, children, plans] = t as unknown[];
+  const [v, id, name, updated, children, plans, prov] = t as unknown[];
   if (typeof v === 'number' && v > VERSION) {
     throw new CodecError('Dieser Code stammt aus einer neueren App-Version. Bitte die App aktualisieren.');
   }
@@ -96,7 +106,12 @@ function fromTuple(t: unknown): Depot {
     if (child >= 0) plan.childId = kids[child].id;
     return plan;
   });
-  return { id, name, children: kids, plans: parsed, updatedAt: updated * 1000 };
+  let provider: Shared['provider'] = null;
+  if (prov !== undefined) {
+    if (!Array.isArray(prov) || prov[0] !== 'eodhd' || !isStr(prov[1], 128) || !/^[A-Za-z0-9._-]+$/.test(prov[1])) bad('Datenquelle');
+    provider = { id: 'eodhd', key: prov[1] };
+  }
+  return { depot: { id, name, children: kids, plans: parsed, updatedAt: updated * 1000 }, provider };
 }
 
 // --- base64url ---------------------------------------------------------------------------
@@ -124,19 +139,18 @@ const MAX_PAYLOAD = 64 * 1024; // decompressed; a real depot is < 5 KB
 
 // --- public API ----------------------------------------------------------------------------
 
-export async function encodeDepot(depot: Depot): Promise<string> {
-  const json = new TextEncoder().encode(JSON.stringify(toTuple(depot)));
+/** Compact payload ("z1.…"), optionally carrying the sender's provider config. */
+export async function encodeDepot(depot: Depot, provider?: ProviderConfig): Promise<string> {
+  const json = new TextEncoder().encode(JSON.stringify(toTuple(depot, provider)));
   if (typeof CompressionStream !== 'undefined') {
     return 'z1.' + toB64url(await pipe(json, new CompressionStream('deflate-raw')));
   }
   return 'j1.' + toB64url(json);
 }
 
-export const depotLink = async (depot: Depot) => LINK_PREFIX + (await encodeDepot(depot));
-
-/** Accepts a bare payload, a carlofolio:// link, or text containing one. */
-export async function decodeDepot(input: string): Promise<Depot> {
-  const m = /(?:^|[?&]d=|\s)([zj]1\.[A-Za-z0-9_-]+)/.exec(input.trim());
+/** Accepts a bare payload, a carlofolio:// or https://…#payload link, or text containing one. */
+export async function decodeShare(input: string): Promise<Shared> {
+  const m = /(?:^|[?&]d=|#|\s)([zj]1\.[A-Za-z0-9_-]+)/.exec(input.trim());
   if (!m) throw new CodecError('Das ist kein CarloFolio-Code.');
   const [kind, data] = [m[1][0], m[1].slice(3)];
   let bytes: Uint8Array;
@@ -161,3 +175,5 @@ export async function decodeDepot(input: string): Promise<Depot> {
   }
   return fromTuple(tuple);
 }
+
+export const decodeDepot = async (input: string): Promise<Depot> => (await decodeShare(input)).depot;

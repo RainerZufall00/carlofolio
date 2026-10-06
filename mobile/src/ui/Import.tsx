@@ -1,22 +1,25 @@
 import { useEffect, useState } from 'react';
-import { decodeDepot } from '../core/codec';
+import { decodeShare, type Shared } from '../core/codec';
 import { dayFromISO } from '../core/dates';
-import type { Depot } from '../core/types';
 import { fmtDay, fmtEur, fmtTime } from '../format';
 import { useNav, useStore } from '../state';
 import { Header } from './common';
 
 export function Import({ code }: { code: string }) {
   const nav = useNav();
-  const { state, update } = useStore();
-  const [depot, setDepot] = useState<Depot | null>(null);
+  const { state, update, demo, endDemo } = useStore();
+  const [shared, setShared] = useState<Shared | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    decodeDepot(code).then(setDepot, (e) => setError((e as Error).message));
+    decodeShare(code).then(setShared, (e) => setError((e as Error).message));
   }, [code]);
 
+  const depot = shared?.depot;
   const existing = depot && state.depots.find((d) => d.id === depot.id);
+  // A shared API key is adopted only if this device still uses the default source.
+  const adoptProvider = shared?.provider && state.provider.id === 'yahoo' ? shared.provider : null;
+  const keepOwnProvider = shared?.provider && state.provider.id !== 'yahoo' && !adoptProvider;
 
   const accept = () => {
     if (!depot) return;
@@ -24,6 +27,7 @@ export function Import({ code }: { code: string }) {
     update((s) => ({
       ...s,
       mode: s.mode ?? 'viewer',
+      provider: adoptProvider ?? s.provider,
       depots: existing ? s.depots.map((d) => (d.id === depot.id ? depot : d)) : [...s.depots, depot],
     }));
     nav.reset({ name: 'home' });
@@ -41,7 +45,16 @@ export function Import({ code }: { code: string }) {
           </button>
         </section>
       )}
-      {depot && (
+      {depot && demo && (
+        <section className="card">
+          <p>Im Demo-Modus können keine echten Depots übernommen werden.</p>
+          <button className="btn primary block" onClick={endDemo}>
+            Demo beenden
+          </button>
+          <p className="muted small">Danach den Code erneut scannen oder den Link erneut öffnen.</p>
+        </section>
+      )}
+      {depot && !demo && (
         <>
           <section className="card">
             <h2>{depot.name || 'Depot'}</h2>
@@ -66,6 +79,10 @@ export function Import({ code }: { code: string }) {
                 : 'Das vorhandene Depot wird durch diesen neueren Stand ersetzt.'}
             </div>
           )}
+          {adoptProvider && (
+            <div className="banner">Kurse kommen künftig über EODHD mit dem API-Schlüssel aus dem Code (änderbar in den Einstellungen).</div>
+          )}
+          {keepOwnProvider && <div className="banner">Der API-Schlüssel im Code wird ignoriert: Dieses Gerät hat schon einen eigenen.</div>}
           <button className="btn primary block big" onClick={accept}>
             {existing ? 'Depot aktualisieren' : 'Depot übernehmen'}
           </button>

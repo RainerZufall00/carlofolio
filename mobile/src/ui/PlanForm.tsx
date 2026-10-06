@@ -3,11 +3,12 @@
 
 import { Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { DEMO_ISINS } from '../core/demo';
 import type { Listing } from '../core/provider';
 import { newId } from '../core/storage';
 import type { Depot, Plan, PlanType } from '../core/types';
 import { fmtEur } from '../format';
-import { provider } from '../services';
+import { services } from '../services';
 import { useNav, useStore } from '../state';
 import { Field, Header, Segmented } from './common';
 
@@ -15,7 +16,7 @@ const isoToday = () => new Date().toISOString().slice(0, 10);
 
 export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
   const nav = useNav();
-  const { saveDepot } = useStore();
+  const { saveDepot, demo } = useStore();
 
   const [query, setQuery] = useState(plan?.isin || plan?.ticker || '');
   const [listings, setListings] = useState<Listing[]>([]);
@@ -37,7 +38,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
     setSearching(true);
     setSearchError('');
     try {
-      const found = await provider.resolve(query);
+      const found = await services.provider.resolve(query);
       setListings(found);
       if (found.length) pick(found[0]);
       else setSearchError('Nichts gefunden. Bitte ISIN oder Börsenkürzel prüfen.');
@@ -90,7 +91,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
       <Header title={plan ? 'Sparplan bearbeiten' : 'Neuer Sparplan'} />
 
       <section className="card">
-        <Field label="ISIN oder Börsenkürzel" hint="z. B. IE00B4L5Y983">
+        <Field label="ISIN oder Börsenkürzel" hint={demo ? `Demo: ${DEMO_ISINS.join(', ')}` : 'z. B. IE00B4L5Y983'}>
           <div className="inline">
             <input
               value={query}

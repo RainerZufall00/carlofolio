@@ -72,7 +72,8 @@ def encode(tuple_):
     raw = json.dumps(tuple_, separators=(",", ":"), ensure_ascii=False).encode()
     c = zlib.compressobj(9, zlib.DEFLATED, -15)  # raw deflate, as the app's CompressionStream('deflate-raw')
     data = c.compress(raw) + c.flush()
-    return "carlofolio://import?d=z1." + base64.urlsafe_b64encode(data).decode().rstrip("=")
+    # Same link the app shares: opens the app via the landing page (docs/i/), or paste it in the app.
+    return "https://rainerzufall00.github.io/carlofolio/i/#z1." + base64.urlsafe_b64encode(data).decode().rstrip("=")
 
 
 def main(path, lookup=chart_meta, resolver=resolve):

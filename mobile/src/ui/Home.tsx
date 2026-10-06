@@ -4,7 +4,7 @@ import { today } from '../core/dates';
 import { computeDepot } from '../core/engine';
 import { newId } from '../core/storage';
 import { fmtEur } from '../format';
-import { prices } from '../services';
+import { services } from '../services';
 import { useNav, usePrices, useStore } from '../state';
 import { Delta, Header } from './common';
 import { DepotView } from './DepotView';
@@ -25,7 +25,7 @@ function DepotList() {
   // `version` changes whenever the price store gets new data.
   const summaries = useMemo(() => {
     const t = today();
-    return new Map(state.depots.map((d) => [d.id, computeDepot(d, prices.get, t, false).overall]));
+    return new Map(state.depots.map((d) => [d.id, computeDepot(d, services.prices.get, t, false).overall]));
   }, [state.depots, version]);
 
   const total = [...summaries.values()].reduce((s, p) => s + p.value, 0);

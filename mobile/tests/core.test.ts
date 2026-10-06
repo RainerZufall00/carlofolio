@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { decodeDepot, depotLink, encodeDepot, CodecError } from '../src/core/codec';
+import { decodeDepot, decodeShare, encodeDepot, CodecError, LINK_PREFIX } from '../src/core/codec';
+import { SHARE_URL, shareLink } from '../src/config';
 import { dayFromISO, dayInTimezone, isoFromDay } from '../src/core/dates';
 import { buildTransactionsFor, computeDepot, requiredSymbols } from '../src/core/engine';
 import type { Depot, Plan, Series } from '../src/core/types';
@@ -21,12 +22,20 @@ const depot: Depot = {
 };
 
 describe('codec', () => {
-  it('round-trips a depot through a compact link', async () => {
-    const link = await depotLink(depot);
-    expect(link.startsWith('carlofolio://import?d=z1.')).toBe(true);
-    expect(link.length).toBeLessThan(400); // fits a small, easily scanned QR code
-    const back = await decodeDepot(link);
-    expect(back).toEqual({ ...depot, updatedAt: Math.floor(depot.updatedAt / 1000) * 1000 });
+  it('round-trips a depot through a compact https link', async () => {
+    const link = shareLink(await encodeDepot(depot));
+    expect(link.startsWith(`${SHARE_URL}#z1.`)).toBe(true);
+    expect(link.length).toBeLessThan(420); // fits a small, easily scanned QR code
+    const back = await decodeShare(link);
+    expect(back.depot).toEqual({ ...depot, updatedAt: Math.floor(depot.updatedAt / 1000) * 1000 });
+    expect(back.provider).toBeNull();
+  });
+
+  it('carries an API key only when asked to, and still reads app-scheme links', async () => {
+    const withKey = await encodeDepot(depot, { id: 'eodhd', key: 'abc123.DEF' });
+    expect((await decodeShare(shareLink(withKey))).provider).toEqual({ id: 'eodhd', key: 'abc123.DEF' });
+    expect((await decodeShare(await encodeDepot(depot, { id: 'yahoo' }))).provider).toBeNull();
+    expect((await decodeDepot(LINK_PREFIX + withKey)).id).toBe(depot.id);
   });
 
   it('accepts a bare payload and text around a link', async () => {
@@ -40,6 +49,8 @@ describe('codec', () => {
     await expect(decodeDepot('z1.AAAA')).rejects.toBeInstanceOf(CodecError);
     const evil = 'j1.' + Buffer.from(JSON.stringify([1, 'x', 'n', 1, [], [['p', 'i', 'BAD TICKER!', 'EUR', 'n', 1, 0, 19000, 1, 0, -1]]])).toString('base64url');
     await expect(decodeDepot(evil)).rejects.toThrow(/Ticker/);
+    const badKey = 'j1.' + Buffer.from(JSON.stringify([1, 'x', 'n', 1, [], [], ['eodhd', 'a b"<script>']])).toString('base64url');
+    await expect(decodeDepot(badKey)).rejects.toThrow(/Datenquelle/);
     const future = 'j1.' + Buffer.from(JSON.stringify([2])).toString('base64url');
     await expect(decodeDepot(future)).rejects.toThrow(/neueren App-Version/);
   });
