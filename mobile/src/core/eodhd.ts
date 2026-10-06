@@ -85,7 +85,7 @@ export class EodhdProvider implements PriceProvider {
       days.push(d);
       closes.push(invert ? 1 / c : c);
     }
-    return { symbol, currency: '', days, closes, lastPrice: closes.length ? closes[closes.length - 1] : null, from: fromDay, fetchedAt: now };
+    return { symbol, days, closes, lastPrice: closes.length ? closes[closes.length - 1] : null, from: fromDay, fetchedAt: now };
   }
 
   async resolve(query: string): Promise<Listing[]> {

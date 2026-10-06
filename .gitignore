@@ -9,7 +9,6 @@ __pycache__/
 *$py.class
 .venv/
 venv/
-.audit-venv/
 
 # --- Databases (e.g. an exported legacy etf_tracker.db) ---
 *.db
@@ -25,5 +24,4 @@ dist/
 .DS_Store
 .vscode/
 .idea/
-.antigravitycli/
 *.log

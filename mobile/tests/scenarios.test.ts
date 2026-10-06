@@ -49,7 +49,7 @@ class FakeMarket implements PriceProvider {
     const days: number[] = [];
     for (let d = Math.max(from, dayFromISO(l.listed)); d <= this.today; d++) if (isTradingDay(d)) days.push(d);
     const closes = days.map((d) => this.close(symbol, d));
-    return { symbol, currency: l.currency, days, closes, lastPrice: closes.at(-1) ?? null, from, fetchedAt: this.now };
+    return { symbol, days, closes, lastPrice: closes.at(-1) ?? null, from, fetchedAt: this.now };
   }
 
   async resolve() {

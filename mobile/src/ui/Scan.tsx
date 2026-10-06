@@ -2,6 +2,7 @@ import { BarcodeFormat, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning
 import { Capacitor } from '@capacitor/core';
 import { ScanLine } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SHARE_URL } from '../config';
 import { useNav } from '../state';
 import { Field, Header } from './common';
 
@@ -73,7 +74,7 @@ export function Scan() {
       )}
       <section className="card">
         <Field label={native && !noScanner ? 'Oder Code einfügen' : 'Code einfügen'} hint="Den kopierten Text aus „Depot teilen“ hier einfügen.">
-          <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="carlofolio://import?d=…" />
+          <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={`${SHARE_URL}#…`} />
         </Field>
         <button className="btn block" disabled={!text.trim()} onClick={() => nav.replace({ name: 'import', code: text })}>
           Weiter

@@ -3,5 +3,5 @@
     <string name="app_name">CarloFolio</string>
     <string name="title_activity_main">CarloFolio</string>
     <string name="package_name">de.carlofolio.app</string>
-    <string name="custom_url_scheme">de.carlofolio.app</string>
+    <string name="custom_url_scheme">carlofolio</string>
 </resources>

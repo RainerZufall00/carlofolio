@@ -51,7 +51,7 @@ describe('EODHD', () => {
 
   it('never shows the key in a network error', async () => {
     const leaky = new EodhdProvider(async (url) => Promise.reject(new Error(`failed to fetch ${url}`)), 'https://eodhd.com/api', 'SECRET.KEY');
-    const err = await leaky.history('EUNL.DE', 0).catch((e: Error) => e);
+    const err = (await leaky.history('EUNL.DE', 0).catch((e: Error) => e)) as Error;
     expect(err.message).toContain('***');
     expect(err.message).not.toContain('SECRET');
   });

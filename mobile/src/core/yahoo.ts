@@ -64,7 +64,6 @@ export function parseChart(result: ChartResult, symbol: string, fromDay: number,
   const rmp = result.meta?.regularMarketPrice;
   return {
     symbol,
-    currency: result.meta?.currency ?? 'EUR',
     days,
     closes,
     lastPrice: typeof rmp === 'number' && rmp > 0 ? rmp : closes.length ? closes[closes.length - 1] : null,

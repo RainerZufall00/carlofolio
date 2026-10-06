@@ -68,8 +68,11 @@ export async function hashPin(pin: string, salt: string): Promise<string> {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Short random id (base36). */
+/** Short random id (base36, uniform: bytes >= 252 are redrawn to avoid modulo bias). */
 export function newId(len = 10): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(len));
-  return Array.from(bytes, (b) => (b % 36).toString(36)).join('');
+  let id = '';
+  while (id.length < len) {
+    for (const b of crypto.getRandomValues(new Uint8Array(len))) if (b < 252 && id.length < len) id += (b % 36).toString(36);
+  }
+  return id;
 }

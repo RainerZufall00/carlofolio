@@ -9,9 +9,6 @@
 import { dayFromISO, isoFromDay } from './dates';
 import type { Child, Depot, Plan, ProviderConfig } from './types';
 
-/** Custom URL scheme the app registers (iOS/Android). */
-export const LINK_PREFIX = 'carlofolio://import?d=';
-
 export interface Shared {
   depot: Depot;
   /** Provider the sender shared along (never 'yahoo': that is the default anyway). */
@@ -201,5 +198,3 @@ export async function decodeShare(input: string): Promise<Shared> {
   }
   return fromTuple(tuple);
 }
-
-export const decodeDepot = async (input: string): Promise<Depot> => (await decodeShare(input)).depot;

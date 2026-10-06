@@ -9,7 +9,6 @@ const dateTime = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-di
 
 export const fmtEur = (v: number) => eur.format(v);
 export const fmtEur0 = (v: number) => eur0.format(v);
-export const fmtSignedEur = (v: number) => (v > 0 ? '+' : '') + eur.format(v);
 export const fmtPct = (v: number) => `${pct.format(v)} %`;
 export const fmtShares = (v: number) => num4.format(v);
 /** Day number -> "15.03.2024". */

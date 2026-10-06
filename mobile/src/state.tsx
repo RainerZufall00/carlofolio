@@ -9,7 +9,6 @@ import { configure, services } from './services';
 // --- Navigation ---------------------------------------------------------------------------
 
 export type Screen =
-  | { name: 'welcome' }
   | { name: 'home' }
   | { name: 'depot'; id: string }
   | { name: 'edit'; id: string }

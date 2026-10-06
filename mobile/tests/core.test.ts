@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { decodeDepot, decodeShare, encodeDepot, CodecError, LINK_PREFIX } from '../src/core/codec';
+import { decodeShare, encodeDepot, CodecError } from '../src/core/codec';
 import { SHARE_URL, shareLink } from '../src/config';
 import { dayFromISO, dayInTimezone, isoFromDay } from '../src/core/dates';
 import { buildTransactionsFor, computeDepot, requiredSymbols } from '../src/core/engine';
@@ -36,24 +36,24 @@ describe('codec', () => {
     const withKey = await encodeDepot(depot, { id: 'eodhd', key: 'abc123.DEF' });
     expect((await decodeShare(shareLink(withKey))).provider).toEqual({ id: 'eodhd', key: 'abc123.DEF' });
     expect((await decodeShare(await encodeDepot(depot, { id: 'yahoo' }))).provider).toBeNull();
-    expect((await decodeDepot(LINK_PREFIX + withKey)).id).toBe(depot.id);
+    expect((await decodeShare('carlofolio://import?d=' + withKey)).depot.id).toBe(depot.id);
   });
 
   it('accepts a bare payload and text around a link', async () => {
     const code = await encodeDepot(depot);
-    expect((await decodeDepot(code)).id).toBe(depot.id);
-    expect((await decodeDepot(`Hier dein Depot: carlofolio://import?d=${code} lg`)).id).toBe(depot.id);
+    expect((await decodeShare(code)).depot.id).toBe(depot.id);
+    expect((await decodeShare(`Hier dein Depot: carlofolio://import?d=${code} lg`)).depot.id).toBe(depot.id);
   });
 
   it('rejects garbage and tampered payloads with a readable error', async () => {
-    await expect(decodeDepot('https://example.com')).rejects.toBeInstanceOf(CodecError);
-    await expect(decodeDepot('z1.AAAA')).rejects.toBeInstanceOf(CodecError);
+    await expect(decodeShare('https://example.com')).rejects.toBeInstanceOf(CodecError);
+    await expect(decodeShare('z1.AAAA')).rejects.toBeInstanceOf(CodecError);
     const evil = 'j1.' + Buffer.from(JSON.stringify([1, 'x', 'n', 1, [], [['p', 'i', 'BAD TICKER!', 'EUR', 'n', 1, 0, 19000, 1, 0, -1]]])).toString('base64url');
-    await expect(decodeDepot(evil)).rejects.toThrow(/Ticker/);
+    await expect(decodeShare(evil)).rejects.toThrow(/Ticker/);
     const badKey = 'j1.' + Buffer.from(JSON.stringify([1, 'x', 'n', 1, [], [], ['eodhd', 'a b"<script>']])).toString('base64url');
-    await expect(decodeDepot(badKey)).rejects.toThrow(/Datenquelle/);
+    await expect(decodeShare(badKey)).rejects.toThrow(/Datenquelle/);
     const future = 'j1.' + Buffer.from(JSON.stringify([2])).toString('base64url');
-    await expect(decodeDepot(future)).rejects.toThrow(/neueren App-Version/);
+    await expect(decodeShare(future)).rejects.toThrow(/neueren App-Version/);
   });
 });
 
@@ -83,10 +83,10 @@ describe('dates', () => {
 });
 
 /** Every weekday from..to at a constant price. */
-function flatSeries(symbol: string, from: string, to: string, price: number, currency = 'EUR'): Series {
+function flatSeries(symbol: string, from: string, to: string, price: number): Series {
   const days: number[] = [];
   for (let d = dayFromISO(from); d <= dayFromISO(to); d++) if (d % 7 !== 2 && d % 7 !== 3) days.push(d); // day 0 (1970-01-01) was a Thursday
-  return { symbol, currency, days, closes: days.map(() => price), lastPrice: price, from: days[0], fetchedAt: 1 };
+  return { symbol, days, closes: days.map(() => price), lastPrice: price, from: days[0], fetchedAt: 1 };
 }
 
 describe('engine', () => {

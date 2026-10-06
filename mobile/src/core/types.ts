@@ -40,7 +40,6 @@ export interface Depot {
 /** Daily closes of one symbol, in the symbol's own currency. */
 export interface Series {
   symbol: string;
-  currency: string;
   /** Ascending day numbers (see dates.ts). */
   days: number[];
   closes: number[];

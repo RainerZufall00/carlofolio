@@ -43,7 +43,7 @@ export class DemoProvider implements PriceProvider {
     const i = all.days.findIndex((d) => d >= fromDay);
     const days = i < 0 ? [] : all.days.slice(i);
     const closes = i < 0 ? [] : all.closes.slice(i);
-    return { symbol, currency: CATALOG[symbol].currency, days, closes, lastPrice: closes.at(-1) ?? null, from: fromDay, fetchedAt: now };
+    return { symbol, days, closes, lastPrice: closes.at(-1) ?? null, from: fromDay, fetchedAt: now };
   }
 
   async resolve(query: string): Promise<Listing[]> {
