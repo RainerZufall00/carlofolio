@@ -53,6 +53,8 @@ const isInt = (v: unknown, min: number, max: number): v is number =>
 
 const DAY_MIN = dayFromISO('1990-01-01');
 const DAY_MAX = dayFromISO('2100-01-01');
+/** Ids end up in route paths: letters, digits, '-' and '_' only. */
+const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const SYMBOL_RE = /^[A-Za-z0-9.^=\-]{1,20}$/;
 
 function bad(what: string): never {
@@ -66,7 +68,7 @@ function fromTuple(t: unknown): Shared {
     throw new CodecError('Dieser Code stammt aus einer neueren App-Version. Bitte die App aktualisieren.');
   }
   if (v !== VERSION || t.length < 6) bad('Aufbau');
-  if (!isStr(id, 40) || !id) bad('ID');
+  if (!isStr(id, 40) || !ID_RE.test(id)) bad('ID');
   if (!isStr(name, 80)) bad('Name');
   if (!isInt(updated, 0, 4_102_444_800)) bad('Datum');
   if (!Array.isArray(children) || children.length > 20) bad('Kinder');
@@ -78,14 +80,14 @@ function fromTuple(t: unknown): Shared {
     seen.add(id);
   };
   const kids: Child[] = (children as unknown[]).map((c) => {
-    if (!Array.isArray(c) || !isStr(c[0], 40) || !isStr(c[1], 60)) bad('Kind');
+    if (!Array.isArray(c) || !isStr(c[0], 40) || !ID_RE.test(c[0]) || !isStr(c[1], 60)) bad('Kind');
     unique(`k:${c[0]}`, 'Kind');
     return { id: c[0], name: c[1] };
   });
   const parsed: Plan[] = (plans as unknown[]).map((p) => {
     if (!Array.isArray(p) || p.length < 11) bad('Sparplan');
     const [pid, isin, ticker, currency, pname, amount, type, start, day, end, child] = p as unknown[];
-    if (!isStr(pid, 40) || !isStr(isin, 20) || !isStr(pname, 120)) bad('Sparplan');
+    if (!isStr(pid, 40) || !ID_RE.test(pid) || !isStr(isin, 20) || !isStr(pname, 120)) bad('Sparplan');
     if (!isStr(ticker, 20) || !SYMBOL_RE.test(ticker)) bad('Ticker');
     if (!isStr(currency, 5) || !/^[A-Za-z]{3}$/.test(currency)) bad('Währung');
     if (typeof amount !== 'number' || !(amount > 0) || amount > 1e9) bad('Betrag');

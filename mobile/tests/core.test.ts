@@ -52,6 +52,8 @@ describe('codec', () => {
     await expect(decodeShare(evil)).rejects.toThrow(/Ticker/);
     const badKey = 'j1.' + Buffer.from(JSON.stringify([1, 'x', 'n', 1, [], [], ['eodhd', 'a b"<script>']])).toString('base64url');
     await expect(decodeShare(badKey)).rejects.toThrow(/Datenquelle/);
+    const pathId = 'j1.' + Buffer.from(JSON.stringify([1, '..\\evil/x', 'n', 1, [], []])).toString('base64url');
+    await expect(decodeShare(pathId)).rejects.toThrow(/ID/);
     const dupPlans = 'j1.' + Buffer.from(JSON.stringify([1, 'x', 'n', 1, [], [['p', 'i', 'A.DE', 'EUR', 'n', 1, 0, 19000, 1, 0, -1], ['p', 'i', 'B.DE', 'EUR', 'n', 1, 0, 19000, 1, 0, -1]]])).toString('base64url');
     await expect(decodeShare(dupPlans)).rejects.toThrow(/Sparplan/);
     const future = 'j1.' + Buffer.from(JSON.stringify([2])).toString('base64url');
