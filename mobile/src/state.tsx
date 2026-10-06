@@ -6,27 +6,6 @@ import { type AppState, EMPTY_STATE, loadState, saveState, type Mode } from './c
 import type { Depot } from './core/types';
 import { configKey, configure, services } from './services';
 
-// --- Navigation ---------------------------------------------------------------------------
-
-export type Screen =
-  | { name: 'home' }
-  | { name: 'depot'; id: string }
-  | { name: 'edit'; id: string }
-  | { name: 'plan'; depotId: string; planId: string | null }
-  | { name: 'share'; id: string }
-  | { name: 'scan' }
-  | { name: 'import'; code: string }
-  | { name: 'settings' };
-
-interface Nav {
-  screen: Screen;
-  depth: number;
-  push(s: Screen): void;
-  replace(s: Screen): void;
-  back(): void;
-  reset(s: Screen): void;
-}
-
 // --- App state ----------------------------------------------------------------------------
 
 interface Store {
@@ -53,11 +32,9 @@ interface PriceStatus {
   refresh(force?: boolean): Promise<void>;
 }
 
-const NavCtx = createContext<Nav>(null!);
 const StoreCtx = createContext<Store>(null!);
 const PriceCtx = createContext<PriceStatus>(null!);
 
-export const useNav = () => useContext(NavCtx);
 export const useStore = () => useContext(StoreCtx);
 export const usePrices = () => useContext(PriceCtx);
 
@@ -105,19 +82,6 @@ export function Providers({ children }: { children: ReactNode }) {
       window.removeEventListener('pagehide', flush);
     };
   }, [flush]);
-  // Navigation
-  const [stack, setStack] = useState<Screen[]>([{ name: 'home' }]);
-  const nav = useMemo<Nav>(
-    () => ({
-      screen: stack[stack.length - 1],
-      depth: stack.length,
-      push: (s) => setStack((st) => [...st, s]),
-      replace: (s) => setStack((st) => [...st.slice(0, -1), s]),
-      back: () => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)),
-      reset: (s) => setStack([s]),
-    }),
-    [stack],
-  );
   const store = useMemo<Store>(
     () => ({
       state,
@@ -136,32 +100,14 @@ export function Providers({ children }: { children: ReactNode }) {
         flush();
         setDemo(true);
         setState({ ...EMPTY_STATE, mode: 'parent', depots: [demoDepot()] });
-        setStack([{ name: 'home' }]);
       },
       endDemo: () => {
         setDemo(false);
-        setStack([{ name: 'home' }]);
         void loadState().then(setState);
       },
     }),
     [state, ready, update, demo, flush],
   );
-
-  const stackRef = useRef(stack);
-  stackRef.current = stack;
-  useEffect(() => {
-    const subs = [
-      CapApp.addListener('backButton', () => {
-        if (stackRef.current.length > 1) setStack((st) => st.slice(0, -1));
-        else void CapApp.minimizeApp();
-      }),
-      CapApp.addListener('appUrlOpen', ({ url }) => setStack((st) => [...st, { name: 'import', code: url }])),
-    ];
-    CapApp.getLaunchUrl()
-      .then((r) => r?.url && setStack((st) => [...st, { name: 'import', code: r.url }]))
-      .catch(() => undefined);
-    return () => subs.forEach((p) => p.then((h) => h.remove()));
-  }, []);
 
   // Price source: the parent's choice from the settings, or the offline demo source.
   const svcConfig = demo ? ({ id: 'demo' } as const) : state.provider;
@@ -214,9 +160,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <StoreCtx.Provider value={store}>
-      <NavCtx.Provider value={nav}>
-        <PriceCtx.Provider value={priceStatus}>{children}</PriceCtx.Provider>
-      </NavCtx.Provider>
+      <PriceCtx.Provider value={priceStatus}>{children}</PriceCtx.Provider>
     </StoreCtx.Provider>
   );
 }

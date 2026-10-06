@@ -1,9 +1,12 @@
+import { IonButton, IonInput, IonItem, IonLabel, IonList, IonNote, IonSegment, IonSegmentButton, IonSpinner } from '@ionic/react';
 import { useState } from 'react';
-import { hashPin, newId } from '../core/storage';
 import { PRIVACY_URL, REPO_URL } from '../config';
+import { hashPin, newId } from '../core/storage';
+import { useNav } from '../nav';
 import { providerFor } from '../services';
-import { useNav, usePrices, useStore } from '../state';
-import { Field, Header, Segmented } from './common';
+import { usePrices, useStore } from '../state';
+import { Section } from './common';
+import { Page } from './Page';
 
 export function Settings() {
   const nav = useNav();
@@ -34,72 +37,85 @@ export function Settings() {
   };
 
   return (
-    <div className="screen narrow">
-      <Header title="Einstellungen" />
-
-      <section className="card">
-        <h2>Modus</h2>
-        <p className="muted small">
-          Im Eltern-Modus werden Depots angelegt, bearbeitet und per QR-Code geteilt. Der Großeltern-Modus zeigt nur an.
-        </p>
-        {parent ? (
-          <button className="btn block" onClick={() => switchMode('viewer')}>
-            Zum Großeltern-Modus wechseln
-          </button>
-        ) : (
-          <>
-            {state.pin && (
-              <Field label="PIN für den Eltern-Modus">
-                <input type="password" inputMode="numeric" value={pinInput} onChange={(e) => setPinInput(e.target.value)} />
-              </Field>
-            )}
-            <button className="btn block" onClick={() => switchMode('parent')}>
-              Zum Eltern-Modus wechseln
-            </button>
-          </>
+    <Page title="Einstellungen" narrow>
+      <Section title="Modus" />
+      <IonList inset>
+        <IonItem>
+          <IonLabel>Aktuell</IonLabel>
+          <IonNote slot="end">{parent ? 'Eltern' : 'Großeltern'}</IonNote>
+        </IonItem>
+        {!parent && state.pin && (
+          <IonItem>
+            <IonInput
+              label="PIN für den Eltern-Modus"
+              labelPlacement="stacked"
+              type="password"
+              inputmode="numeric"
+              value={pinInput}
+              onIonInput={(e) => setPinInput(String(e.detail.value ?? ''))}
+            />
+          </IonItem>
         )}
-        {error && <p className="error small">{error}</p>}
-      </section>
+        <IonItem button detail={false} onClick={() => switchMode(parent ? 'viewer' : 'parent')}>
+          <IonLabel color="primary">{parent ? 'Zum Großeltern-Modus wechseln' : 'Zum Eltern-Modus wechseln'}</IonLabel>
+        </IonItem>
+      </IonList>
+      <p className="list-footer">
+        {error ? <span className="error">{error}</span> : 'Im Eltern-Modus werden Depots angelegt, bearbeitet und geteilt. Der Großeltern-Modus zeigt nur an.'}
+      </p>
 
       {parent && (
-        <section className="card">
-          <h2>PIN</h2>
-          <p className="muted small">
-            Schützt den Eltern-Modus vor versehentlichem Bearbeiten, z. B. wenn die Großeltern dieses Gerät nutzen.
-          </p>
-          {state.pin ? (
-            <button className="btn block" onClick={() => update((s) => ({ ...s, pin: null }))}>
-              PIN entfernen
-            </button>
-          ) : (
-            <div className="inline">
-              <input type="password" inputMode="numeric" placeholder="4–8 Ziffern" value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 8))} />
-              <button className="btn" disabled={newPin.length < 4} onClick={savePin}>
-                Setzen
-              </button>
-            </div>
-          )}
-        </section>
+        <>
+          <Section title="PIN" />
+          <IonList inset>
+            {state.pin ? (
+              <IonItem button detail={false} onClick={() => update((s) => ({ ...s, pin: null }))}>
+                <IonLabel color="danger">PIN entfernen</IonLabel>
+              </IonItem>
+            ) : (
+              <IonItem>
+                <IonInput
+                  aria-label="Neue PIN"
+                  type="password"
+                  inputmode="numeric"
+                  placeholder="4–8 Ziffern"
+                  value={newPin}
+                  onIonInput={(e) => setNewPin(String(e.detail.value ?? '').replace(/\D/g, '').slice(0, 8))}
+                />
+                <IonButton slot="end" fill="clear" disabled={newPin.length < 4} onClick={savePin}>
+                  Setzen
+                </IonButton>
+              </IonItem>
+            )}
+          </IonList>
+          <p className="list-footer">Schützt den Eltern-Modus vor versehentlichem Bearbeiten, z. B. wenn die Großeltern dieses Gerät nutzen.</p>
+        </>
       )}
 
       <DataSource />
-      {demo && (
-        <button className="btn block" onClick={endDemo}>
-          Demo beenden
-        </button>
-      )}
-      <p className="disclaimer">
-        CarloFolio · Alle Daten bleiben auf diesem Gerät. Keine Anlageberatung.
-        <br />
-        <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
-          Datenschutz
-        </a>
-        {' · '}
-        <a href={REPO_URL} target="_blank" rel="noreferrer">
-          Quellcode (Open Source)
-        </a>
-      </p>
-    </div>
+
+      <IonList inset>
+        {demo && (
+          <IonItem
+            button
+            detail={false}
+            onClick={() => {
+              endDemo();
+              nav.reset({ name: 'home' });
+            }}
+          >
+            <IonLabel color="primary">Demo beenden</IonLabel>
+          </IonItem>
+        )}
+        <IonItem button detail href={PRIVACY_URL} target="_blank">
+          <IonLabel>Datenschutz</IonLabel>
+        </IonItem>
+        <IonItem button detail href={REPO_URL} target="_blank">
+          <IonLabel>Quellcode (Open Source)</IonLabel>
+        </IonItem>
+      </IonList>
+      <p className="footnote">CarloFolio · Alle Daten bleiben auf diesem Gerät. Keine Anlageberatung.</p>
+    </Page>
   );
 }
 
@@ -115,10 +131,16 @@ function DataSource() {
 
   if (demo) {
     return (
-      <section className="card">
-        <h2>Kursdaten</h2>
-        <p className="muted small">Im Demo-Modus werden erfundene Beispielkurse verwendet, ohne Internet.</p>
-      </section>
+      <>
+        <Section title="Kursdaten" />
+        <IonList inset>
+          <IonItem>
+            <IonLabel>Quelle</IonLabel>
+            <IonNote slot="end">Beispielkurse (Demo)</IonNote>
+          </IonItem>
+        </IonList>
+        <p className="list-footer">Im Demo-Modus werden erfundene Kurse verwendet, ohne Internet.</p>
+      </>
     );
   }
 
@@ -146,63 +168,81 @@ function DataSource() {
   };
 
   return (
-    <section className="card">
-      <h2>Kursdaten</h2>
-      {parent && (
-        <Segmented<'yahoo' | 'eodhd'>
-          label="Datenquelle"
-          value={choice}
-          onChange={(v) => (v === 'yahoo' ? selectYahoo() : setChoice('eodhd'))}
-          options={[
-            { value: 'yahoo', label: 'Yahoo (empfohlen)' },
-            { value: 'eodhd', label: 'EODHD' },
-          ]}
-        />
-      )}
-      {choice === 'yahoo' ? (
-        <div className="small">
-          <p>
-            <strong>Yahoo Finance ist die empfohlene Datenquelle:</strong> kostenlos, ohne Konto und ohne Schlüssel. Es gibt nichts
-            einzurichten.
-          </p>
-          <ul className="muted">
-            <li>Die App lädt einmal am Tag beim Öffnen die Schlusskurse, direkt von diesem Gerät.</li>
-            <li>Yahoo bietet dafür keine offizielle Schnittstelle. Ändert Yahoo etwas, behebt das ein App-Update.</li>
-            <li>Nur für den Fall, dass Yahoo dauerhaft ausfällt, gibt es EODHD mit eigenem API-Schlüssel.</li>
-          </ul>
-        </div>
-      ) : (
-        <div className="small">
-          <p>
-            <strong>EODHD</strong> ist ein kostenpflichtiger Kursanbieter. Nur sinnvoll, wenn Yahoo nicht funktioniert.
-          </p>
-          <ol className="muted">
-            <li>
-              Auf{' '}
-              <a href="https://eodhd.com" target="_blank" rel="noreferrer">
-                eodhd.com
-              </a>{' '}
-              registrieren.
-            </li>
-            <li>Einen Tarif mit europäischen Börsen und voller Historie wählen (der kostenlose Tarif reicht nicht: nur 1 Jahr Historie, 20 Abrufe pro Tag).</li>
-            <li>Den API-Schlüssel aus dem Kundenbereich kopieren und hier einfügen.</li>
-            <li>Beim Teilen eines Depots kann der Schlüssel mitgegeben werden; die Großeltern müssen dann nichts einrichten.</li>
-          </ol>
-          {parent && (
-            <div className="inline">
-              <input type="password" autoComplete="off" spellCheck={false} placeholder="API-Schlüssel" value={key} onChange={(e) => setKey(e.target.value)} />
-              <button className="btn" disabled={!key.trim() || checking} onClick={saveKey}>
-                {checking ? 'Prüfe …' : 'Prüfen'}
-              </button>
-            </div>
-          )}
-          {status && <p className={status.ok ? 'pos' : 'error'}>{status.text}</p>}
-          <p className="muted">Experimentell: noch nicht mit einem echten EODHD-Schlüssel getestet.</p>
-        </div>
-      )}
-      <button className="btn block" disabled={refreshing} onClick={() => refresh(true)}>
-        {refreshing ? 'Lade …' : 'Kurse jetzt aktualisieren'}
-      </button>
-    </section>
+    <>
+      <Section title="Kursdaten" />
+      <IonList inset>
+        {parent ? (
+          <IonItem lines="none">
+            <IonSegment value={choice} onIonChange={(e) => (e.detail.value === 'yahoo' ? selectYahoo() : setChoice('eodhd'))}>
+              <IonSegmentButton value="yahoo">
+                <IonLabel>Yahoo (empfohlen)</IonLabel>
+              </IonSegmentButton>
+              <IonSegmentButton value="eodhd">
+                <IonLabel>EODHD</IonLabel>
+              </IonSegmentButton>
+            </IonSegment>
+          </IonItem>
+        ) : (
+          <IonItem>
+            <IonLabel>Quelle</IonLabel>
+            <IonNote slot="end">{state.provider.id === 'eodhd' ? 'EODHD' : 'Yahoo Finance'}</IonNote>
+          </IonItem>
+        )}
+        {parent && choice === 'eodhd' && (
+          <IonItem>
+            <IonInput
+              aria-label="API-Schlüssel"
+              type="password"
+              autocomplete="off"
+              spellcheck={false}
+              placeholder="API-Schlüssel"
+              value={key}
+              onIonInput={(e) => setKey(String(e.detail.value ?? ''))}
+            />
+            <IonButton slot="end" fill="clear" disabled={!key.trim() || checking} onClick={saveKey}>
+              {checking ? <IonSpinner name="dots" /> : 'Prüfen'}
+            </IonButton>
+          </IonItem>
+        )}
+        <IonItem button detail={false} disabled={refreshing} onClick={() => refresh(true)}>
+          <IonLabel color="primary">{refreshing ? 'Lade …' : 'Kurse jetzt aktualisieren'}</IonLabel>
+        </IonItem>
+      </IonList>
+      <div className="list-footer">
+        {status && <p className={status.ok ? 'pos' : 'error'}>{status.text}</p>}
+        {choice === 'yahoo' ? (
+          <>
+            <p>
+              <strong>Yahoo Finance ist die empfohlene Datenquelle:</strong> kostenlos, ohne Konto und ohne Schlüssel. Es gibt nichts
+              einzurichten.
+            </p>
+            <ul>
+              <li>Die App lädt einmal am Tag beim Öffnen die Schlusskurse, direkt von diesem Gerät.</li>
+              <li>Yahoo bietet dafür keine offizielle Schnittstelle. Ändert Yahoo etwas, behebt das ein App-Update.</li>
+              <li>Nur für den Fall, dass Yahoo dauerhaft ausfällt, gibt es EODHD mit eigenem API-Schlüssel.</li>
+            </ul>
+          </>
+        ) : (
+          <>
+            <p>
+              <strong>EODHD</strong> ist ein kostenpflichtiger Kursanbieter. Nur sinnvoll, wenn Yahoo nicht funktioniert.
+            </p>
+            <ol>
+              <li>
+                Auf{' '}
+                <a href="https://eodhd.com" target="_blank" rel="noreferrer">
+                  eodhd.com
+                </a>{' '}
+                registrieren.
+              </li>
+              <li>Einen Tarif mit europäischen Börsen und voller Historie wählen (der kostenlose Tarif reicht nicht: nur 1 Jahr Historie, 20 Abrufe pro Tag).</li>
+              <li>Den API-Schlüssel aus dem Kundenbereich kopieren, oben einfügen und prüfen.</li>
+              <li>Beim Teilen eines Depots wird der Schlüssel mitgegeben; die Großeltern müssen dann nichts einrichten.</li>
+            </ol>
+            <p>Experimentell: noch nicht mit einem echten EODHD-Schlüssel getestet.</p>
+          </>
+        )}
+      </div>
+    </>
   );
 }

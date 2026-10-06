@@ -1,24 +1,27 @@
-import { ChevronRight, Plus, ScanLine, Settings } from 'lucide-react';
+import { IonButton, IonIcon, IonItem, IonLabel, IonList } from '@ionic/react';
+import { addCircleOutline, scanOutline, settingsOutline } from 'ionicons/icons';
 import { useMemo } from 'react';
 import { today } from '../core/dates';
 import { computeDepot } from '../core/engine';
 import { newId } from '../core/storage';
 import { fmtEur } from '../format';
+import { useNav } from '../nav';
 import { services } from '../services';
-import { useNav, usePrices, useStore } from '../state';
-import { Delta, Header } from './common';
+import { usePrices, useStore } from '../state';
+import { Delta } from './common';
 import { DepotView } from './DepotView';
+import { Page } from './Page';
 
 export function Home() {
   const { state } = useStore();
-  if (state.mode === 'viewer' && state.depots.length === 1) return <DepotView depot={state.depots[0]} />;
+  if (state.mode === 'viewer' && state.depots.length === 1) return <DepotView depot={state.depots[0]} root />;
   return <DepotList />;
 }
 
 function DepotList() {
   const nav = useNav();
   const { state, saveDepot } = useStore();
-  const { version } = usePrices();
+  const { version, refresh } = usePrices();
   const parent = state.mode === 'parent';
 
   // Totals only (no charts): cheap even for many depots.
@@ -27,7 +30,6 @@ function DepotList() {
     const t = today();
     return new Map(state.depots.map((d) => [d.id, computeDepot(d, services.prices.get, t, false).overall]));
   }, [state.depots, version]);
-
   const total = [...summaries.values()].reduce((s, p) => s + p.value, 0);
 
   const addDepot = () => {
@@ -37,58 +39,56 @@ function DepotList() {
   };
 
   return (
-    <div className="screen">
-      <Header
-        title={parent ? 'Familien-Depots' : 'Depots'}
-        subtitle={state.depots.length > 1 ? `Zusammen ${fmtEur(total)}` : undefined}
-        actions={
-          <button className="icon-btn" onClick={() => nav.push({ name: 'settings' })} aria-label="Einstellungen">
-            <Settings size={22} />
-          </button>
-        }
-      />
-      {state.depots.length === 0 && (
-        <div className="card empty">
-          <p>{parent ? 'Lege ein Depot für ein Großelternpaar an.' : 'Noch kein Depot vorhanden. Scanne den QR-Code, den du bekommen hast.'}</p>
-        </div>
-      )}
-      <ul className="list cards">
+    <Page
+      title={parent ? 'Familien-Depots' : 'Depots'}
+      back={false}
+      onRefresh={() => refresh(true)}
+      actions={
+        <IonButton onClick={() => nav.push({ name: 'settings' })} aria-label="Einstellungen">
+          <IonIcon slot="icon-only" icon={settingsOutline} />
+        </IonButton>
+      }
+    >
+      {state.depots.length > 1 && <p className="caption">Zusammen {fmtEur(total)}</p>}
+      <IonList inset>
+        {state.depots.length === 0 && (
+          <IonItem lines="none">
+            <IonLabel className="ion-text-wrap" color="medium">
+              {parent ? 'Lege ein Depot für ein Großelternpaar an.' : 'Noch kein Depot vorhanden. Scanne den QR-Code, den du bekommen hast.'}
+            </IonLabel>
+          </IonItem>
+        )}
         {state.depots.map((d) => {
           const p = summaries.get(d.id)!;
           return (
-            <li key={d.id}>
-              <button className="card row" onClick={() => nav.push({ name: 'depot', id: d.id })}>
-                <div className="row-main">
-                  <div className="row-title">{d.name || 'Unbenanntes Depot'}</div>
-                  <div className="row-sub">
-                    {d.plans.length} {d.plans.length === 1 ? 'Sparplan' : 'Sparpläne'}
-                    {d.children.length > 0 && ` · ${d.children.map((c) => c.name).join(', ')}`}
-                  </div>
-                </div>
-                <div className="row-end">
-                  <div className="row-title">{fmtEur(p.value)}</div>
-                  {p.invested > 0 && (
-                    <div className="row-sub">
-                      <Delta abs={p.returnAbs} pct={p.returnPct} fmt={fmtEur} compact />
-                    </div>
-                  )}
-                </div>
-                <ChevronRight size={20} className="muted" />
-              </button>
-            </li>
+            <IonItem key={d.id} button detail onClick={() => nav.push({ name: 'depot', id: d.id })}>
+              <IonLabel className="ion-text-wrap">
+                <h2>{d.name || 'Unbenanntes Depot'}</h2>
+                <p>
+                  {d.plans.length} {d.plans.length === 1 ? 'Sparplan' : 'Sparpläne'}
+                  {d.children.length > 0 && ` · ${d.children.map((c) => c.name).join(', ')}`}
+                </p>
+              </IonLabel>
+              <div slot="end" className="end">
+                <strong>{fmtEur(p.value)}</strong>
+                {p.invested > 0 && <Delta abs={p.returnAbs} pct={p.returnPct} fmt={fmtEur} compact />}
+              </div>
+            </IonItem>
           );
         })}
-      </ul>
-      <div className="actions">
+      </IonList>
+      <IonList inset>
         {parent && (
-          <button className="btn primary" onClick={addDepot}>
-            <Plus size={20} /> Neues Depot
-          </button>
+          <IonItem button detail={false} onClick={addDepot}>
+            <IonIcon slot="start" icon={addCircleOutline} color="primary" />
+            <IonLabel color="primary">Neues Depot</IonLabel>
+          </IonItem>
         )}
-        <button className="btn" onClick={() => nav.push({ name: 'scan' })}>
-          <ScanLine size={20} /> QR-Code scannen
-        </button>
-      </div>
-    </div>
+        <IonItem button detail={false} onClick={() => nav.push({ name: 'scan' })}>
+          <IonIcon slot="start" icon={scanOutline} color="primary" />
+          <IonLabel color="primary">QR-Code scannen</IonLabel>
+        </IonItem>
+      </IonList>
+    </Page>
   );
 }

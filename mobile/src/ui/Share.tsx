@@ -1,13 +1,14 @@
 import { Capacitor } from '@capacitor/core';
 import { Share as NativeShare } from '@capacitor/share';
-import { Check, Copy, Send } from 'lucide-react';
+import { IonButton, IonIcon, IonItem, IonList, IonToggle, useIonToast } from '@ionic/react';
+import { copyOutline, shareOutline } from 'ionicons/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { encode } from 'uqr';
 import { encodeDepot } from '../core/codec';
 import type { Depot } from '../core/types';
 import { shareLink } from '../config';
 import { useStore } from '../state';
-import { Header } from './common';
+import { Page } from './Page';
 
 /** QR modules as one SVG path (one DOM node instead of one per module). */
 function qrPath(text: string): { d: string; size: number } {
@@ -24,7 +25,7 @@ export function Share({ depot }: { depot: Depot }) {
   // The checkbox explains that the key then sits in chats, clipboards and screenshots.
   const [withKey, setWithKey] = useState(true);
   const [link, setLink] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [toast] = useIonToast();
 
   useEffect(() => {
     void encodeDepot(depot, hasKey && withKey ? state.provider : undefined).then((p) => setLink(shareLink(p)));
@@ -41,14 +42,12 @@ export function Share({ depot }: { depot: Depot }) {
   };
   const copy = async () => {
     await navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    void toast({ message: 'Link kopiert', duration: 1500, position: 'middle' });
   };
 
   return (
-    <div className="screen narrow">
-      <Header title="Depot teilen" subtitle={depot.name} />
-      <section className="card center">
+    <Page title="Teilen" narrow>
+      <div className="tile qr-tile">
         {qr && (
           // Always dark on white, also in dark mode: scanners need the contrast.
           <svg className="qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shapeRendering="crispEdges" role="img" aria-label="QR-Code des Depots">
@@ -56,37 +55,44 @@ export function Share({ depot }: { depot: Depot }) {
             <path d={qr.d} fill="#000" />
           </svg>
         )}
-        <ol className="steps">
-          <li>CarloFolio auf dem Handy oder Tablet der Großeltern installieren.</li>
-          <li>Diesen Code mit der Kamera scannen, oder den Link schicken und dort antippen.</li>
-          <li>Nach Änderungen einfach erneut teilen: Das Depot wird aktualisiert.</li>
-        </ol>
-        <button className="btn primary block" onClick={send} disabled={!link}>
-          <Send size={18} /> Link senden
-        </button>
-        <button className="btn block" onClick={copy} disabled={!link}>
-          {copied ? <Check size={18} /> : <Copy size={18} />} {copied ? 'Kopiert' : 'Link kopieren'}
-        </button>
-        <p className="muted small">
-          Der Code enthält nur Namen und Sparpläne ({depot.plans.length}), keine Kontodaten. Die Daten stehen im Link hinter dem „#“ und
-          werden beim Öffnen nicht an einen Server übertragen.
-        </p>
-      </section>
+        <div className="qr-name">{depot.name}</div>
+      </div>
+      <div className="page-actions">
+        <IonButton expand="block" onClick={send} disabled={!link}>
+          <IonIcon slot="start" icon={shareOutline} />
+          Link senden
+        </IonButton>
+        <IonButton expand="block" fill="outline" onClick={copy} disabled={!link}>
+          <IonIcon slot="start" icon={copyOutline} />
+          Link kopieren
+        </IonButton>
+      </div>
 
       {hasKey && (
-        <section className="card">
-          <label className="check">
-            <input type="checkbox" checked={withKey} onChange={(e) => setWithKey(e.target.checked)} />
-            <span>
-              <strong>API-Schlüssel mitgeben</strong>
-              <span className="muted small block">
-                Dann lädt das andere Gerät die Kurse ebenfalls über EODHD. Wer den Code oder Link hat, kann den Schlüssel nutzen; alle
-                Geräte teilen sich sein Tageslimit. Ohne Schlüssel nutzt das andere Gerät Yahoo Finance.
-              </span>
-            </span>
-          </label>
-        </section>
+        <>
+          <IonList inset>
+            <IonItem>
+              <IonToggle checked={withKey} onIonChange={(e) => setWithKey(e.detail.checked)}>
+                API-Schlüssel mitgeben
+              </IonToggle>
+            </IonItem>
+          </IonList>
+          <p className="list-footer">
+            Dann lädt das andere Gerät die Kurse ebenfalls über EODHD. Wer den Code oder Link hat, kann den Schlüssel nutzen; alle Geräte
+            teilen sich sein Tageslimit. Ohne Schlüssel nutzt das andere Gerät Yahoo Finance.
+          </p>
+        </>
       )}
-    </div>
+
+      <ol className="steps">
+        <li>CarloFolio auf dem Handy oder Tablet der Großeltern installieren.</li>
+        <li>Diesen Code mit der Kamera scannen, oder den Link schicken und dort antippen.</li>
+        <li>Nach Änderungen einfach erneut teilen: Das Depot wird aktualisiert.</li>
+      </ol>
+      <p className="list-footer">
+        Der Code enthält nur Namen und Sparpläne ({depot.plans.length}), keine Kontodaten. Die Daten stehen im Link hinter dem „#“ und
+        werden beim Öffnen nicht an einen Server übertragen.
+      </p>
+    </Page>
   );
 }

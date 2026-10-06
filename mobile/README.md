@@ -88,8 +88,9 @@ src/core/      reines TypeScript, ohne React, vollständig getestet
   priceStore.ts  Kurscache: 1 Anfrage pro Wertpapier, inkrementell, höchstens 1x pro Tag
   codec.ts       Depot <-> QR-Code (kompaktes JSON, deflate, base64url, Validierung)
   storage.ts     Depots in Preferences (im Geräte-Backup), Kurse im Cache-Ordner
-src/ui/        Bildschirme (DepotView, Editor, PlanForm, Share, Scan, Import, Settings)
-src/state.tsx  App-Zustand, Navigation, Kurs-Aktualisierung, Demo
+src/ui/        Bildschirme mit Ionic (iOS-Look auf iPhone/iPad, Material auf Android); Page.tsx = Seitengerüst
+src/nav.ts     Bildschirme <-> Routen (native Übergänge, Zurückwischen)
+src/state.tsx  App-Zustand, Kurs-Aktualisierung, Demo
 src/services.ts aktive Datenquelle (umschaltbar)
 src/config.ts  Repo-, Datenschutz- und Teilen-URL
 tests/         Vitest; tests/parity vergleicht mit dem alten FastAPI-Backend

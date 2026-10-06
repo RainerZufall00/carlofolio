@@ -1,18 +1,21 @@
-import { Pencil, QrCode, RefreshCw, Settings } from 'lucide-react';
+import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonNote, IonSegment, IonSegmentButton, IonText } from '@ionic/react';
+import { checkmark, createOutline, qrCodeOutline, settingsOutline } from 'ionicons/icons';
 import { useMemo, useState } from 'react';
 import { lowerBound, today } from '../core/dates';
 import { computeDepot } from '../core/engine';
 import type { Depot, PortfolioResult } from '../core/types';
 import { fmtDay, fmtEur, fmtShares, fmtTime } from '../format';
+import { useNav } from '../nav';
 import { services } from '../services';
-import { useNav, usePrices, useStore } from '../state';
+import { usePrices, useStore } from '../state';
 import { Chart } from './Chart';
-import { Delta, Header, Segmented } from './common';
+import { Delta, Section } from './common';
+import { Page } from './Page';
 
 type Range = '1M' | '6M' | '1J' | 'MAX';
 const RANGE_DAYS: Record<Range, number> = { '1M': 31, '6M': 183, '1J': 366, MAX: Infinity };
 
-export function DepotView({ depot }: { depot: Depot }) {
+export function DepotView({ depot, root = false }: { depot: Depot; root?: boolean }) {
   const nav = useNav();
   const { state, demo } = useStore();
   const { version, refreshing, failed, refresh } = usePrices();
@@ -34,76 +37,79 @@ export function DepotView({ depot }: { depot: Depot }) {
   const [range, setRange] = useState<Range>('MAX');
   const asset = ticker ? view.assets.find((a) => a.ticker === ticker) : undefined;
   const stats = asset ?? view;
-
   const chart = useMemo(() => sliceChart(view, asset?.ticker ?? null, range), [view, asset, range]);
-  const stale = failed.length > 0;
 
   return (
-    <div className="screen">
-      <Header
-        title={depot.name || 'Depot'}
-        back={parent}
-        subtitle={
-          <button className="link-btn" onClick={() => refresh(true)} disabled={refreshing} aria-label="Kurse aktualisieren">
-            <RefreshCw size={14} className={refreshing ? 'spin' : ''} />
-            {refreshing ? 'Aktualisiere …' : result.asOf ? `Stand ${fmtTime(result.asOf)}` : 'Kurse laden'}
-          </button>
-        }
-        actions={
-          parent ? (
-            <>
-              <button className="icon-btn" onClick={() => nav.push({ name: 'share', id: depot.id })} aria-label="QR-Code teilen">
-                <QrCode size={22} />
-              </button>
-              <button className="icon-btn" onClick={() => nav.push({ name: 'edit', id: depot.id })} aria-label="Bearbeiten">
-                <Pencil size={20} />
-              </button>
-            </>
-          ) : (
-            <button className="icon-btn" onClick={() => nav.push({ name: 'settings' })} aria-label="Einstellungen">
-              <Settings size={22} />
-            </button>
-          )
-        }
-      />
+    <Page
+      title={depot.name || 'Depot'}
+      back={!root}
+      onRefresh={() => refresh(true)}
+      actions={
+        parent ? (
+          <>
+            <IonButton onClick={() => nav.push({ name: 'share', id: depot.id })} aria-label="Teilen">
+              <IonIcon slot="icon-only" icon={qrCodeOutline} />
+            </IonButton>
+            <IonButton onClick={() => nav.push({ name: 'edit', id: depot.id })} aria-label="Bearbeiten">
+              <IonIcon slot="icon-only" icon={createOutline} />
+            </IonButton>
+          </>
+        ) : (
+          <IonButton onClick={() => nav.push({ name: 'settings' })} aria-label="Einstellungen">
+            <IonIcon slot="icon-only" icon={settingsOutline} />
+          </IonButton>
+        )
+      }
+    >
+      <p className="caption">
+        {refreshing ? 'Kurse werden aktualisiert …' : result.asOf ? `Stand ${fmtTime(result.asOf)}` : 'Kurse werden geladen …'}
+      </p>
 
-      {stale && !refreshing && (
-        <div className="banner">Kurse konnten nicht aktualisiert werden. Angezeigt wird der letzte bekannte Stand.</div>
+      {failed.length > 0 && !refreshing && (
+        <div className="notice">Kurse konnten nicht aktualisiert werden. Angezeigt wird der letzte bekannte Stand.</div>
       )}
-      {result.missing.length > 0 && (
-        <div className="banner">Für {result.missing.join(', ')} liegen noch keine Kurse vor.</div>
-      )}
+      {result.missing.length > 0 && <div className="notice">Für {result.missing.join(', ')} liegen noch keine Kurse vor.</div>}
       {result.unpriced.map((u) => (
-        <div key={u.plan} className="banner">
-          „{u.plan}“: Für {u.count === 1 ? '1 Kauf' : `${u.count} Käufe`} gibt es keine Kurse zum Kaufdatum (z. B. vor dem
-          Börsenstart des ETFs). {u.count === 1 ? 'Er ist' : 'Sie sind'} nicht eingerechnet.
+        <div key={u.plan} className="notice">
+          „{u.plan}“: Für {u.count === 1 ? '1 Kauf' : `${u.count} Käufe`} gibt es keine Kurse zum Kaufdatum (z. B. vor dem Börsenstart
+          des ETFs). {u.count === 1 ? 'Er ist' : 'Sie sind'} nicht eingerechnet.
         </div>
       ))}
 
       {!depot.plans.length ? (
-        <div className="card empty">
-          <p>Dieses Depot hat noch keine Sparpläne.</p>
+        <IonList inset>
+          <IonItem lines="none">
+            <IonLabel className="ion-text-wrap">Dieses Depot hat noch keine Sparpläne.</IonLabel>
+          </IonItem>
           {parent && (
-            <button className="btn primary" onClick={() => nav.push({ name: 'plan', depotId: depot.id, planId: null })}>
-              Sparplan hinzufügen
-            </button>
+            <IonItem button detail onClick={() => nav.push({ name: 'plan', depotId: depot.id, planId: null })}>
+              <IonLabel color="primary">Sparplan hinzufügen</IonLabel>
+            </IonItem>
           )}
-        </div>
+        </IonList>
       ) : (
         <>
           {views.length > 1 && (
-            <div className="chips" role="tablist" aria-label="Depot">
+            <IonSegment
+              scrollable
+              className="inset-segment"
+              value={view.childId ?? 'all'}
+              onIonChange={(e) => {
+                setViewId(e.detail.value === 'all' ? null : String(e.detail.value));
+                setTicker(null);
+              }}
+            >
               {views.map((v) => (
-                <button key={v.childId ?? 'all'} role="tab" aria-selected={v === view} className={v === view ? 'chip active' : 'chip'} onClick={() => { setViewId(v.childId); setTicker(null); }}>
-                  {v.childId ? v.title : 'Alle'}
-                </button>
+                <IonSegmentButton key={v.childId ?? 'all'} value={v.childId ?? 'all'}>
+                  <IonLabel>{v.childId ? v.title : 'Alle'}</IonLabel>
+                </IonSegmentButton>
               ))}
-            </div>
+            </IonSegment>
           )}
 
           <div className="split">
             <div className="split-main">
-              <section className="card hero">
+              <section className="tile hero">
                 <div className="hero-label">{asset ? asset.name : 'Aktueller Wert'}</div>
                 <div className="hero-value">{fmtEur(stats.value)}</div>
                 <div className="hero-row">
@@ -112,77 +118,78 @@ export function DepotView({ depot }: { depot: Depot }) {
                 </div>
               </section>
 
-              <section className="card">
-                <div className="card-head">
-                  <h2>Verlauf</h2>
-                  <Segmented<Range> label="Zeitraum" value={range} onChange={setRange} options={(['1M', '6M', '1J', 'MAX'] as Range[]).map((r) => ({ value: r, label: r === 'MAX' ? 'Max' : r }))} />
-                </div>
+              <section className="tile">
+                <IonSegment value={range} onIonChange={(e) => setRange(e.detail.value as Range)} aria-label="Zeitraum">
+                  {(['1M', '6M', '1J', 'MAX'] as Range[]).map((r) => (
+                    <IonSegmentButton key={r} value={r}>
+                      <IonLabel>{r === 'MAX' ? 'Max' : r}</IonLabel>
+                    </IonSegmentButton>
+                  ))}
+                </IonSegment>
                 <Chart days={chart.days} values={chart.values} label={asset?.name ?? 'Depotwert'} />
               </section>
             </div>
+
             <div className="split-side">
-              <section className="card">
-                <h2>Anlagen</h2>
-                <ul className="list">
-                  {view.assets.map((a) => (
-                    <li key={a.ticker}>
-                      <button className={`row ${ticker === a.ticker ? 'selected' : ''}`} onClick={() => setTicker(ticker === a.ticker ? null : a.ticker)} aria-pressed={ticker === a.ticker}>
-                        <div className="row-main">
-                          <div className="row-title">{a.name}</div>
-                          <div className="row-sub">
-                            {fmtShares(a.shares)} Anteile · {fmtEur(a.price)}
-                          </div>
-                        </div>
-                        <div className="row-end">
-                          <div className="row-title">{fmtEur(a.value)}</div>
-                          <div className="row-sub">
-                            <Delta abs={a.returnAbs} pct={a.returnPct} fmt={fmtEur} compact />
-                          </div>
-                        </div>
-                      </button>
+              <Section title="Anlagen" />
+              <IonList inset>
+                {view.assets.map((a) => (
+                  <IonItem key={a.ticker} button detail={false} onClick={() => setTicker(ticker === a.ticker ? null : a.ticker)}>
+                    {ticker === a.ticker && <IonIcon slot="start" icon={checkmark} color="primary" />}
+                    <IonLabel className="ion-text-wrap">
+                      <h3>{a.name}</h3>
+                      <p>
+                        {fmtShares(a.shares)} Anteile · {fmtEur(a.price)}
+                      </p>
                       <div className="bar" aria-hidden>
                         <div style={{ width: `${view.value > 0 ? (a.value / view.value) * 100 : 0}%` }} />
                       </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+                    </IonLabel>
+                    <div slot="end" className="end">
+                      <strong>{fmtEur(a.value)}</strong>
+                      <Delta abs={a.returnAbs} pct={a.returnPct} fmt={fmtEur} compact />
+                    </div>
+                  </IonItem>
+                ))}
+              </IonList>
 
-              <section className="card">
-                <h2>Letzte Käufe</h2>
-                <ul className="list">
-                  {view.txns
-                    .slice(-10)
-                    .reverse()
-                    .map((t) => (
-                      <li key={`${t.planId}-${t.day}`} className="row static">
-                        <div className="row-main">
-                          <div className="row-title">{view.assets.find((a) => a.ticker === t.ticker)?.name ?? t.ticker}</div>
-                          <div className="row-sub">
-                            {fmtDay(t.day)} · {fmtShares(t.shares)} zu {fmtEur(t.price)}
-                          </div>
-                        </div>
-                        <div className="row-end row-title">{fmtEur(t.amount)}</div>
-                      </li>
-                    ))}
-                </ul>
-              </section>
+              <Section title="Letzte Käufe" />
+              <IonList inset>
+                {view.txns
+                  .slice(-10)
+                  .reverse()
+                  .map((t) => (
+                    <IonItem key={`${t.planId}-${t.day}`}>
+                      <IonLabel className="ion-text-wrap">
+                        <h3>{view.assets.find((a) => a.ticker === t.ticker)?.name ?? t.ticker}</h3>
+                        <p>
+                          {fmtDay(t.day)} · {fmtShares(t.shares)} zu {fmtEur(t.price)}
+                        </p>
+                      </IonLabel>
+                      <IonNote slot="end" color="dark">
+                        {fmtEur(t.amount)}
+                      </IonNote>
+                    </IonItem>
+                  ))}
+              </IonList>
             </div>
           </div>
-          <p className="disclaimer">
-            Kurse: {demo ? 'erfundene Beispielkurse' : state.provider.id === 'eodhd' ? 'EODHD' : 'Yahoo Finance'}, ohne Gewähr. Keine
-            Anlageberatung.
-          </p>
+          <IonText color="medium">
+            <p className="footnote">
+              Kurse: {demo ? 'erfundene Beispielkurse' : state.provider.id === 'eodhd' ? 'EODHD' : 'Yahoo Finance'}, ohne Gewähr. Keine
+              Anlageberatung.
+            </p>
+          </IonText>
         </>
       )}
-    </div>
+    </Page>
   );
 }
 
 function sliceChart(view: PortfolioResult, ticker: string | null, range: Range): { days: number[]; values: Float64Array } {
   const c = view.chart;
   if (!c || !c.days.length) return { days: [], values: new Float64Array() };
-  const values = ticker ? c.byTicker.get(ticker) ?? c.total : c.total;
+  const values = ticker ? (c.byTicker.get(ticker) ?? c.total) : c.total;
   const from = c.days[c.days.length - 1] - RANGE_DAYS[range];
   const i = range === 'MAX' ? 0 : lowerBound(c.days, from);
   return { days: c.days.slice(i), values: values.subarray(i) };

@@ -1,7 +1,23 @@
 // Add or edit one savings plan / one-off purchase. The ISIN is resolved to a listing here,
 // once, so viewer devices never need the search endpoint.
 
-import { Search, Trash2 } from 'lucide-react';
+import {
+  IonButton,
+  IonInput,
+  IonItem,
+  IonLabel,
+  IonList,
+ 
+  IonNote,
+  IonRadio,
+  IonRadioGroup,
+  IonSegment,
+  IonSegmentButton,
+  IonSelect,
+  IonSelectOption,
+  IonSpinner,
+  useIonAlert,
+} from '@ionic/react';
 import { useState } from 'react';
 import { isoFromDay, today } from '../core/dates';
 import { DEMO_ISINS } from '../core/demo';
@@ -10,14 +26,17 @@ import { newId } from '../core/storage';
 import type { Depot, Plan, PlanType } from '../core/types';
 import { fmtEur } from '../format';
 import { services } from '../services';
-import { useNav, useStore } from '../state';
-import { Field, Header, Segmented } from './common';
+import { useNav } from '../nav';
+import { useStore } from '../state';
+import { Section } from './common';
+import { Page } from './Page';
 
 // Local calendar day: toISOString() would be UTC and prefill yesterday after midnight.
 const isoToday = () => isoFromDay(today());
 
 export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
   const nav = useNav();
+  const [alert] = useIonAlert();
   const { saveDepot, demo } = useStore();
 
   const [query, setQuery] = useState(plan?.isin || plan?.ticker || '');
@@ -83,116 +102,182 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
   };
 
   const remove = () => {
-    if (!plan || !confirm(`„${plan.name}“ löschen?`)) return;
-    saveDepot({ ...depot, plans: depot.plans.filter((p) => p.id !== plan.id) });
-    nav.back();
+    if (!plan) return;
+    void alert({
+      header: 'Löschen?',
+      message: `„${plan.name}“ wird aus dem Depot entfernt.`,
+      buttons: [
+        { text: 'Abbrechen', role: 'cancel' },
+        {
+          text: 'Löschen',
+          role: 'destructive',
+          handler: () => {
+            nav.back();
+            saveDepot({ ...depot, plans: depot.plans.filter((p) => p.id !== plan.id) });
+          },
+        },
+      ],
+    });
   };
 
   return (
-    <div className="screen narrow">
-      <Header title={plan ? 'Sparplan bearbeiten' : 'Neuer Sparplan'} />
-
-      <section className="card">
-        <Field label="ISIN oder Börsenkürzel" hint={demo ? `Demo: ${DEMO_ISINS.join(', ')}` : 'z. B. IE00B4L5Y983'}>
-          <div className="inline">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && search()}
-              autoCapitalize="characters"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder="ISIN"
-            />
-            <button className="btn" onClick={search} disabled={searching || !query.trim()} aria-label="Suchen">
-              <Search size={18} /> {searching ? '…' : 'Suchen'}
-            </button>
-          </div>
-        </Field>
-        {searchError && <div className="error small">{searchError}</div>}
+    <Page
+      title={plan ? 'Sparplan' : 'Neuer Sparplan'}
+      narrow
+      actions={
+        <IonButton strong disabled={!valid} onClick={save}>
+          Sichern
+        </IonButton>
+      }
+    >
+      <Section title="Wertpapier" />
+      <IonList inset>
+        <IonItem>
+          <IonInput
+            label="ISIN oder Kürzel"
+            labelPlacement="stacked"
+            value={query}
+            placeholder="z. B. IE00B4L5Y983"
+            autocapitalize="characters"
+            autocorrect={false}
+            spellcheck={false}
+            onIonInput={(e) => setQuery(String(e.detail.value ?? ''))}
+            onKeyDown={(e) => e.key === 'Enter' && search()}
+          />
+          <IonButton slot="end" fill="clear" disabled={searching || !query.trim()} onClick={search}>
+            {searching ? <IonSpinner name="dots" /> : 'Suchen'}
+          </IonButton>
+        </IonItem>
         {listings.length > 1 && (
-          <ul className="list options" role="radiogroup" aria-label="Börse">
+          <IonRadioGroup value={listing?.symbol} onIonChange={(e) => pick(listings.find((l) => l.symbol === e.detail.value)!)}>
             {listings.map((l) => (
-              <li key={l.symbol}>
-                <button className={`row ${listing?.symbol === l.symbol ? 'selected' : ''}`} role="radio" aria-checked={listing?.symbol === l.symbol} onClick={() => pick(l)}>
-                  <div className="row-main">
-                    <div className="row-title">{l.exchange || l.symbol}</div>
-                    <div className="row-sub">
+              <IonItem key={l.symbol}>
+                <IonRadio value={l.symbol} justify="space-between">
+                  <IonLabel className="ion-text-wrap">
+                    <h3>{l.exchange || l.symbol}</h3>
+                    <p>
                       {l.symbol} · {l.currency}
-                    </div>
-                  </div>
-                  {l.price != null && <div className="row-end row-sub">{l.price.toLocaleString('de-DE')} {l.currency}</div>}
-                </button>
-              </li>
+                      {l.price != null && ` · ${l.price.toLocaleString('de-DE')} ${l.currency}`}
+                    </p>
+                  </IonLabel>
+                </IonRadio>
+              </IonItem>
             ))}
-          </ul>
+          </IonRadioGroup>
         )}
         {listing && (
-          <div className="resolved">
-            <strong>{listing.symbol}</strong> · {listing.currency}
-            {listing.currency !== 'EUR' && ' (wird in Euro umgerechnet)'}
-          </div>
+          <IonItem>
+            <IonLabel>Börsenkürzel</IonLabel>
+            <IonNote slot="end">
+              {listing.symbol} · {listing.currency}
+            </IonNote>
+          </IonItem>
         )}
-        <Field label="Anzeigename">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Weltweit (MSCI World)" maxLength={120} />
-        </Field>
-      </section>
+        <IonItem>
+          <IonInput
+            label="Anzeigename"
+            labelPlacement="stacked"
+            value={name}
+            placeholder="z. B. Weltweit (MSCI World)"
+            maxlength={120}
+            onIonInput={(e) => setName(String(e.detail.value ?? ''))}
+          />
+        </IonItem>
+      </IonList>
+      <p className="list-footer">
+        {searchError ? (
+          <span className="error">{searchError}</span>
+        ) : !listing ? (
+          demo ? `Demo: ${DEMO_ISINS.join(', ')}` : 'Zuerst das Wertpapier über die ISIN suchen.'
+        ) : listing.currency !== 'EUR' ? (
+          'Kurse in Fremdwährung werden in Euro umgerechnet.'
+        ) : null}
+      </p>
 
-      <section className="card">
-        <Segmented<PlanType>
-          label="Art"
-          value={type}
-          onChange={setType}
-          options={[
-            { value: 'recurring', label: 'Monatlicher Sparplan' },
-            { value: 'one_time', label: 'Einmalkauf' },
-          ]}
-        />
-        <Field label={type === 'recurring' ? 'Betrag pro Monat (€)' : 'Betrag (€)'}>
-          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </Field>
-        <Field label={type === 'recurring' ? 'Erste Ausführung ab' : 'Kaufdatum'} hint={type === 'one_time' ? 'Fällt der Tag aufs Wochenende, zählt der nächste Handelstag.' : undefined}>
-          <input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-        </Field>
+      <IonSegment className="inset-segment" value={type} onIonChange={(e) => setType(e.detail.value as PlanType)}>
+        <IonSegmentButton value="recurring">
+          <IonLabel>Monatlich</IonLabel>
+        </IonSegmentButton>
+        <IonSegmentButton value="one_time">
+          <IonLabel>Einmalkauf</IonLabel>
+        </IonSegmentButton>
+      </IonSegment>
+
+      <IonList inset>
+        <IonItem>
+          <IonInput
+            label={type === 'recurring' ? 'Betrag pro Monat (€)' : 'Betrag (€)'}
+            labelPlacement="stacked"
+            inputmode="decimal"
+            value={amount}
+            onIonInput={(e) => setAmount(String(e.detail.value ?? ''))}
+          />
+        </IonItem>
+        <IonItem>
+          <IonInput
+            label={type === 'recurring' ? 'Erste Ausführung ab' : 'Kaufdatum'}
+            labelPlacement="stacked"
+            type="date"
+            value={start}
+            onIonInput={(e) => setStart(String(e.detail.value ?? ''))}
+          />
+        </IonItem>
         {type === 'recurring' && (
           <>
-            <Field label="Ausführungstag im Monat" hint="1.–28.; an Wochenenden/Feiertagen der nächste Handelstag">
-              <select value={day} onChange={(e) => setDay(+e.target.value)}>
+            <IonItem>
+              <IonSelect label="Ausführungstag" value={day} interface="action-sheet" cancelText="Abbrechen" onIonChange={(e) => setDay(Number(e.detail.value))}>
                 {Array.from({ length: 28 }, (_, i) => (
-                  <option key={i + 1} value={i + 1}>
+                  <IonSelectOption key={i + 1} value={i + 1}>
                     {i + 1}.
-                  </option>
+                  </IonSelectOption>
                 ))}
-              </select>
-            </Field>
-            <Field label="Beendet am (optional)">
-              <input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
-            </Field>
+              </IonSelect>
+            </IonItem>
+            <IonItem>
+              <IonInput
+                label="Beendet am (optional)"
+                labelPlacement="stacked"
+                type="date"
+                value={end}
+                min={start}
+                clearInput
+                onIonInput={(e) => setEnd(String(e.detail.value ?? ''))}
+              />
+            </IonItem>
           </>
         )}
         {depot.children.length > 0 && (
-          <Field label="Für">
-            <select value={childId} onChange={(e) => setChildId(e.target.value)}>
-              <option value="">— kein bestimmtes Kind —</option>
+          <IonItem>
+            <IonSelect label="Für" value={childId} interface="action-sheet" cancelText="Abbrechen" onIonChange={(e) => setChildId(String(e.detail.value))}>
+              <IonSelectOption value="">Kein bestimmtes Kind</IonSelectOption>
               {depot.children.map((c) => (
-                <option key={c.id} value={c.id}>
+                <IonSelectOption key={c.id} value={c.id}>
                   {c.name}
-                </option>
+                </IonSelectOption>
               ))}
-            </select>
-          </Field>
+            </IonSelect>
+          </IonItem>
         )}
-      </section>
+      </IonList>
+      <p className="list-footer">
+        {type === 'recurring'
+          ? 'Fällt der Ausführungstag auf ein Wochenende oder einen Feiertag, zählt der nächste Handelstag. Startet der Sparplan erst im Folgemonat, das Datum entsprechend setzen.'
+          : 'Fällt der Tag auf ein Wochenende oder einen Feiertag, zählt der nächste Handelstag.'}
+      </p>
 
-      <button className="btn primary block" onClick={save} disabled={!valid}>
-        {plan ? 'Speichern' : `Hinzufügen${amountNum > 0 ? ` (${fmtEur(amountNum)}${type === 'recurring' ? '/Monat' : ''})` : ''}`}
-      </button>
-      {!listing && <p className="muted small center">Zuerst das Wertpapier über die ISIN suchen.</p>}
+      <div className="page-actions">
+        <IonButton expand="block" disabled={!valid} onClick={save}>
+          {plan ? 'Sichern' : `Hinzufügen${amountNum > 0 ? ` (${fmtEur(amountNum)}${type === 'recurring' ? '/Monat' : ''})` : ''}`}
+        </IonButton>
+      </div>
+
       {plan && (
-        <button className="btn danger block" onClick={remove}>
-          <Trash2 size={18} /> Löschen
-        </button>
+        <IonList inset>
+          <IonItem button detail={false} onClick={remove}>
+            <IonLabel color="danger">Sparplan löschen</IonLabel>
+          </IonItem>
+        </IonList>
       )}
-    </div>
+    </Page>
   );
 }

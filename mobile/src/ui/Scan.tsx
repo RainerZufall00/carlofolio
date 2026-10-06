@@ -1,10 +1,11 @@
 import { BarcodeFormat, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
 import { Capacitor } from '@capacitor/core';
-import { ScanLine } from 'lucide-react';
+import { IonButton, IonIcon, IonItem, IonList, IonTextarea } from '@ionic/react';
+import { cameraOutline } from 'ionicons/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SHARE_URL } from '../config';
-import { useNav } from '../state';
-import { Field, Header } from './common';
+import { useNav } from '../nav';
+import { Page } from './Page';
 
 export function Scan() {
   const nav = useNav();
@@ -56,30 +57,41 @@ export function Scan() {
   }, [native, scan]);
 
   return (
-    <div className="screen narrow">
-      <Header title="QR-Code scannen" />
+    <Page title="Depot übernehmen" narrow>
       {noScanner && (
-        <div className="banner">
-          Auf diesem Gerät gibt es keinen QR-Scanner (z. B. Tablets ohne Google-Dienste). Lass dir den Code als Text schicken,
-          etwa per E-Mail oder Messenger, und füge ihn unten ein.
+        <div className="notice">
+          Auf diesem Gerät gibt es keinen QR-Scanner (z. B. Tablets ohne Google-Dienste). Lass dir den Link schicken, etwa per E-Mail oder
+          Messenger, und füge ihn unten ein.
         </div>
       )}
       {native && !noScanner && (
-        <section className="card center">
-          <button className="btn primary block big" onClick={scan}>
-            <ScanLine size={24} /> Kamera öffnen
-          </button>
-          {status && <p className="small">{status}</p>}
-        </section>
+        <div className="page-actions">
+          <IonButton expand="block" size="large" onClick={scan}>
+            <IonIcon slot="start" icon={cameraOutline} />
+            QR-Code scannen
+          </IonButton>
+          {status && <p className="list-footer">{status}</p>}
+        </div>
       )}
-      <section className="card">
-        <Field label={native && !noScanner ? 'Oder Code einfügen' : 'Code einfügen'} hint="Den kopierten Text aus „Depot teilen“ hier einfügen.">
-          <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={`${SHARE_URL}#…`} />
-        </Field>
-        <button className="btn block" disabled={!text.trim()} onClick={() => nav.replace({ name: 'import', code: text })}>
+      <IonList inset>
+        <IonItem>
+          <IonTextarea
+            label={native && !noScanner ? 'Oder Link einfügen' : 'Link einfügen'}
+            labelPlacement="stacked"
+            autoGrow
+            rows={3}
+            value={text}
+            placeholder={`${SHARE_URL}#…`}
+            onIonInput={(e) => setText(String(e.detail.value ?? ''))}
+          />
+        </IonItem>
+      </IonList>
+      <p className="list-footer">Den Link aus „Teilen“ (Nachricht, E-Mail) hier einfügen.</p>
+      <div className="page-actions">
+        <IonButton expand="block" fill="outline" disabled={!text.trim()} onClick={() => nav.replace({ name: 'import', code: text })}>
           Weiter
-        </button>
-      </section>
-    </div>
+        </IonButton>
+      </div>
+    </Page>
   );
 }

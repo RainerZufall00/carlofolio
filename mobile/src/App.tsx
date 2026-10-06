@@ -1,4 +1,10 @@
-import { useNav, useStore } from './state';
+import { App as CapApp } from '@capacitor/app';
+import { IonApp, IonRouterOutlet } from '@ionic/react';
+import { IonReactRouter } from '@ionic/react-router';
+import { useEffect } from 'react';
+import { Navigate, Route, useLocation, useParams } from 'react-router-dom';
+import { useNav } from './nav';
+import { useStore } from './state';
 import { DepotView } from './ui/DepotView';
 import { Editor } from './ui/Editor';
 import { Home } from './ui/Home';
@@ -10,52 +16,90 @@ import { Share } from './ui/Share';
 import { Welcome } from './ui/Welcome';
 
 export function App() {
-  const { demo, endDemo } = useStore();
+  const { ready } = useStore();
+  if (!ready) return null;
   return (
-    <>
-      {demo && (
-        <div className="demo-bar" role="status">
-          Demo mit Beispieldaten, nichts wird gespeichert.
-          <button onClick={endDemo}>Beenden</button>
-        </div>
-      )}
-      <Screen />
-    </>
+    <IonApp>
+      <IonReactRouter>
+        <NativeEvents />
+        <IonRouterOutlet>
+          <Route path="/" element={<Root />} />
+          <Route path="/depot/:id" element={<DepotRoute />} />
+          <Route path="/depot/:id/edit" element={<ParentOnly render={(d) => <Editor depot={d} />} />} />
+          <Route path="/depot/:id/share" element={<ParentOnly render={(d) => <Share depot={d} />} />} />
+          <Route path="/depot/:id/plan/:planId" element={<PlanRoute />} />
+          <Route path="/scan" element={<Scan />} />
+          <Route path="/import" element={<ImportRoute />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </IonRouterOutlet>
+      </IonReactRouter>
+    </IonApp>
   );
 }
 
-function Screen() {
-  const { state, ready } = useStore();
-  const { screen } = useNav();
-  if (!ready) return null;
+function Root() {
+  const { state } = useStore();
+  return !state.mode && !state.depots.length ? <Welcome /> : <Home />;
+}
 
-  const depot = (id: string) => state.depots.find((d) => d.id === id);
-  const viewer = state.mode === 'viewer';
+function useDepot() {
+  const { id } = useParams();
+  return useStore().state.depots.find((d) => d.id === id);
+}
 
-  switch (screen.name) {
-    case 'scan':
-      return <Scan />;
-    case 'import':
-      return <Import code={screen.code} />;
-    case 'settings':
-      return <Settings />;
-    case 'depot': {
-      const d = depot(screen.id);
-      if (d) return <DepotView depot={d} />;
-      break;
-    }
-    case 'edit':
-    case 'share':
-    case 'plan': {
-      if (viewer) break; // editing is parent-only
-      const d = depot(screen.name === 'plan' ? screen.depotId : screen.id);
-      if (!d) break;
-      if (screen.name === 'edit') return <Editor depot={d} />;
-      if (screen.name === 'share') return <Share depot={d} />;
-      const plan = screen.planId ? (d.plans.find((p) => p.id === screen.planId) ?? null) : null;
-      return <PlanForm key={screen.planId ?? 'new'} depot={d} plan={plan} />;
-    }
-  }
-  if (!state.mode && !state.depots.length) return <Welcome />;
-  return <Home />;
+function DepotRoute() {
+  const d = useDepot();
+  return d ? <DepotView depot={d} /> : <Navigate to="/" replace />;
+}
+
+/** Editing screens exist only in parent mode. */
+function ParentOnly({ render }: { render: (d: NonNullable<ReturnType<typeof useDepot>>) => React.ReactElement }) {
+  const d = useDepot();
+  const { state } = useStore();
+  return d && state.mode === 'parent' ? render(d) : <Navigate to="/" replace />;
+}
+
+function PlanRoute() {
+  const { planId } = useParams();
+  return (
+    <ParentOnly
+      render={(d) => {
+        const plan = planId && planId !== 'new' ? (d.plans.find((p) => p.id === planId) ?? null) : null;
+        return <PlanForm key={planId} depot={d} plan={plan} />;
+      }}
+    />
+  );
+}
+
+function ImportRoute() {
+  const code = new URLSearchParams(useLocation().search).get('c') ?? '';
+  return <Import key={code} code={code} />;
+}
+
+/** Deep links (carlofolio://…) and the Android back button at the root. */
+function NativeEvents() {
+  const nav = useNav();
+  useEffect(() => {
+    const subs = [
+      CapApp.addListener('appUrlOpen', ({ url }) => nav.push({ name: 'import', code: url })),
+      // Registering a listener makes Capacitor forward the button to Ionic, which pops pages;
+      // at the root (priority -1, after Ionic's own handlers) the app goes to the background.
+      CapApp.addListener('backButton', () => undefined),
+    ];
+    const onBack = (ev: Event) =>
+      (ev as CustomEvent).detail.register(-1, () => {
+        if (!nav.canGoBack()) void CapApp.minimizeApp();
+      });
+    document.addEventListener('ionBackButton', onBack);
+    CapApp.getLaunchUrl()
+      .then((r) => r?.url && nav.push({ name: 'import', code: r.url }))
+      .catch(() => undefined);
+    return () => {
+      subs.forEach((p) => p.then((h) => h.remove()));
+      document.removeEventListener('ionBackButton', onBack);
+    };
+    // Registered once; nav is stable for the router's lifetime.
+  }, []);
+  return null;
 }

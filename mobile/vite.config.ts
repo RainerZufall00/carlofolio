@@ -12,7 +12,15 @@ const yahooProxy = (host: string) => ({
 
 export default defineConfig({
   plugins: [react()],
-  build: { target: 'es2022', sourcemap: false },
+  build: {
+    target: 'es2022',
+    sourcemap: false,
+    rollupOptions: {
+      // @ionic/react declares no sideEffects, so every Ionic component would be bundled. Its
+      // modules only define components when used, so unused ones can be dropped safely.
+      treeshake: { moduleSideEffects: (id: string) => !/node_modules\/@ionic\/(react|core\/components)\//.test(id) },
+    },
+  },
   server: {
     proxy: {
       '/yq1': yahooProxy('query1.finance.yahoo.com'),

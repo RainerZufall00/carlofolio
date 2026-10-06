@@ -15,9 +15,13 @@ It was removed after the port; it is in git history up to commit `c0aedf4`.
 `mobile/tools/export_legacy.py` turns that app's SQLite database into import codes.
 
 ## 2. Tech Stack
-React 19 + TypeScript, Vite, Capacitor 8 (`@capacitor/app`, `preferences`, `filesystem`),
-`@capacitor-mlkit/barcode-scanning` (QR scanning), `uqr` (QR generation), `lucide-react` (icons),
-Vitest. No chart library (plain SVG), no router, no HTTP client library.
+React 19 + TypeScript, Vite, Capacitor 8 (`@capacitor/app`, `preferences`, `filesystem`, `share`,
+`haptics`), **Ionic React 9** for the native look (iOS style on iOS/iPadOS, Material on Android)
+with `@ionic/react-router` + react-router 6 (native page transitions, swipe-back, large titles,
+pull-to-refresh, inset lists, alerts/action sheets), `ionicons`,
+`@capacitor-mlkit/barcode-scanning` (QR scanning), `uqr` (QR generation), Vitest.
+No chart library (plain SVG chart), no HTTP client library. `vite.config.ts` tree-shakes unused
+Ionic components (Ionic declares no `sideEffects`).
 iOS uses CocoaPods (ML Kit has no Swift Package), deployment target 15.5. The iOS target is
 universal (iPhone + iPad); the iPad allows all orientations (Split View / Slide Over).
 Layout: one column on phones; from 900px width `.split` puts hero + chart left and
@@ -104,7 +108,10 @@ still uses Yahoo. `PRIVACY.md` (repo root) is the privacy policy linked from the
 - Decoding refuses codes over 16,000 characters and stops inflating at 64 KB.
 
 ## 8. Development notes
-- Styling: plain CSS with tokens in `src/styles.css` (light + dark). No UI frameworks.
+- UI: Ionic components first (`IonList inset`, `IonItem`, `IonSegment`, `IonToggle`, `useIonAlert`, …);
+  every screen uses `ui/Page.tsx` (nav bar, large title, refresher, demo notice). `src/styles.css`
+  only holds the brand color and custom pieces (value tile, chart, QR, notices, tablet split).
+- Navigation: `src/nav.ts` maps screens to routes (`useNav().push/replace/back/reset`).
 - UI text is German. Grandparent-facing screens: large type, 44px+ touch targets,
   gain/loss always with an arrow, not color alone.
 - `npm test`, `npm run typecheck`, `npm run build` must pass.

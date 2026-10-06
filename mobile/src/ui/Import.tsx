@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { decodeShare, type Shared } from '../core/codec';
 import type { Depot } from '../core/types';
 import { describePlan, fmtEur, fmtTime } from '../format';
-import { useNav, useStore } from '../state';
-import { Header } from './common';
+import { IonButton, IonItem, IonLabel, IonList, IonToggle } from '@ionic/react';
+import { useNav } from '../nav';
+import { useStore } from '../state';
+import { Section } from './common';
+import { Page } from './Page';
 
 export function Import({ code }: { code: string }) {
   const nav = useNav();
@@ -36,49 +39,54 @@ export function Import({ code }: { code: string }) {
       depots: existing ? s.depots.map((d) => (d.id === depot.id ? depot : d)) : [...s.depots, depot],
     }));
     nav.reset({ name: 'home' });
-    if (state.mode === 'parent' || state.depots.length > (existing ? 1 : 0)) nav.push({ name: 'depot', id: depot.id });
+    // With several depots (or as parent) open the imported one on top of the list.
+    if (state.mode === 'parent' || state.depots.length > (existing ? 1 : 0)) setTimeout(() => nav.push({ name: 'depot', id: depot.id }), 0);
   };
 
   return (
-    <div className="screen narrow">
-      <Header title="Depot übernehmen" />
+    <Page title="Depot übernehmen" narrow>
       {error && (
-        <section className="card">
-          <p className="error">{error}</p>
-          <button className="btn block" onClick={() => nav.replace({ name: 'scan' })}>
-            Erneut scannen
-          </button>
-        </section>
+        <>
+          <div className="notice error-notice">{error}</div>
+          <div className="page-actions">
+            <IonButton expand="block" fill="outline" onClick={() => nav.replace({ name: 'scan' })}>
+              Erneut versuchen
+            </IonButton>
+          </div>
+        </>
       )}
       {depot && demo && (
-        <section className="card">
-          <p>Im Demo-Modus können keine echten Depots übernommen werden.</p>
-          <button className="btn primary block" onClick={endDemo}>
-            Demo beenden
-          </button>
-          <p className="muted small">Danach den Code erneut scannen oder den Link erneut öffnen.</p>
-        </section>
+        <>
+          <div className="notice">Im Demo-Modus können keine echten Depots übernommen werden. Danach den Code erneut scannen oder den Link erneut öffnen.</div>
+          <div className="page-actions">
+            <IonButton
+              expand="block"
+              onClick={() => {
+                endDemo();
+                nav.reset({ name: 'home' });
+              }}
+            >
+              Demo beenden
+            </IonButton>
+          </div>
+        </>
       )}
       {depot && !demo && (
         <>
-          <section className="card">
-            <h2>{depot.name || 'Depot'}</h2>
-            {depot.children.length > 0 && <p className="muted">Für {depot.children.map((c) => c.name).join(', ')}</p>}
-            <ul className="list">
-              {depot.plans.map((p) => (
-                <li key={p.id} className="row static">
-                  <div className="row-main">
-                    <div className="row-title">{p.name}</div>
-                    <div className="row-sub">
-                      {describePlan(p)}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Section title={depot.name || 'Depot'} />
+          <IonList inset>
+            {depot.plans.map((p) => (
+              <IonItem key={p.id}>
+                <IonLabel className="ion-text-wrap">
+                  <h3>{p.name}</h3>
+                  <p>{describePlan(p)}</p>
+                </IonLabel>
+              </IonItem>
+            ))}
+          </IonList>
+          {depot.children.length > 0 && <p className="list-footer">Für {depot.children.map((c) => c.name).join(', ')}</p>}
           {existing && (
-            <div className="banner">
+            <div className="notice">
               {existing.updatedAt > depot.updatedAt
                 ? `Achtung: Dieser Code (${fmtTime(depot.updatedAt)}) ist älter als das gespeicherte Depot (${fmtTime(existing.updatedAt)}).`
                 : 'Das vorhandene Depot wird durch diesen Stand ersetzt.'}
@@ -94,26 +102,29 @@ export function Import({ code }: { code: string }) {
             </div>
           )}
           {offeredProvider && (
-            <section className="card">
-              <label className="check">
-                <input type="checkbox" checked={takeProvider} onChange={(e) => setTakeProvider(e.target.checked)} />
-                <span>
-                  <strong>Datenquelle übernehmen (EODHD-Schlüssel)</strong>
-                  <span className="muted small block">
-                    Der Code enthält einen API-Schlüssel. Die Kurse werden dann über das EODHD-Konto des Absenders geladen. Kennst du den Absender
-                    nicht, Haken entfernen: Dann bleibt es bei Yahoo Finance.
-                  </span>
-                </span>
-              </label>
-            </section>
+            <>
+              <IonList inset>
+                <IonItem>
+                  <IonToggle checked={takeProvider} onIonChange={(e) => setTakeProvider(e.detail.checked)}>
+                    Datenquelle übernehmen (EODHD)
+                  </IonToggle>
+                </IonItem>
+              </IonList>
+              <p className="list-footer">
+                Der Code enthält einen API-Schlüssel. Die Kurse werden dann über das EODHD-Konto des Absenders geladen. Kennst du den
+                Absender nicht, ausschalten: Dann bleibt es bei Yahoo Finance.
+              </p>
+            </>
           )}
-          {keepOwnProvider && <div className="banner">Der API-Schlüssel im Code wird ignoriert: Dieses Gerät hat schon einen eigenen.</div>}
-          <button className="btn primary block big" onClick={accept}>
-            {existing ? 'Depot aktualisieren' : 'Depot übernehmen'}
-          </button>
+          {keepOwnProvider && <div className="notice">Der API-Schlüssel im Code wird ignoriert: Dieses Gerät hat schon einen eigenen.</div>}
+          <div className="page-actions">
+            <IonButton expand="block" size="large" onClick={accept}>
+              {existing ? 'Depot aktualisieren' : 'Depot übernehmen'}
+            </IonButton>
+          </div>
         </>
       )}
-    </div>
+    </Page>
   );
 }
 
