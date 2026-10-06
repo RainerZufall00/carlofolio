@@ -49,6 +49,13 @@ describe('EODHD', () => {
     expect(fx.closes[0]).toBeCloseTo(1 / 1.1, 12);
   });
 
+  it('never shows the key in a network error', async () => {
+    const leaky = new EodhdProvider(async (url) => Promise.reject(new Error(`failed to fetch ${url}`)), 'https://eodhd.com/api', 'SECRET.KEY');
+    const err = await leaky.history('EUNL.DE', 0).catch((e: Error) => e);
+    expect(err.message).toContain('***');
+    expect(err.message).not.toContain('SECRET');
+  });
+
   it('explains an exhausted key', async () => {
     await expect(api.history('BAD.DE', 0)).rejects.toMatchObject({ kind: 'quota' });
   });

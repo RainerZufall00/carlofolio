@@ -54,7 +54,9 @@ export class EodhdProvider implements PriceProvider {
     try {
       res = await this.fetchFn(url);
     } catch (e) {
-      throw new ProviderError(`Keine Verbindung zu EODHD (${(e as Error).message})`, 'network');
+      // The key is in the URL; some HTTP stacks echo the URL in their error text.
+      const detail = String((e as Error)?.message ?? '').replaceAll(this.key, '***').replaceAll(encodeURIComponent(this.key), '***');
+      throw new ProviderError(`Keine Verbindung zu EODHD (${detail})`, 'network');
     }
     if (res.status === 401 || res.status === 403) throw new ProviderError('EODHD: API-Schlüssel ungültig', 'auth');
     if (res.status === 402) throw new ProviderError('EODHD: Tageslimit des API-Schlüssels erreicht', 'quota');

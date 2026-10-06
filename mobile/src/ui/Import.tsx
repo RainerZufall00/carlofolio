@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { decodeShare, type Shared } from '../core/codec';
 import { dayFromISO } from '../core/dates';
+import type { Depot } from '../core/types';
 import { fmtDay, fmtEur, fmtTime } from '../format';
 import { useNav, useStore } from '../state';
 import { Header } from './common';
@@ -17,9 +18,13 @@ export function Import({ code }: { code: string }) {
 
   const depot = shared?.depot;
   const existing = depot && state.depots.find((d) => d.id === depot.id);
-  // A shared API key is adopted only if this device still uses the default source.
-  const adoptProvider = shared?.provider && state.provider.id === 'yahoo' ? shared.provider : null;
-  const keepOwnProvider = shared?.provider && state.provider.id !== 'yahoo' && !adoptProvider;
+  // A shared API key is offered only if this device still uses the default source, and only
+  // adopted when ticked: a crafted link must not silently reroute this device's price requests.
+  const offeredProvider = shared?.provider && state.provider.id === 'yahoo' ? shared.provider : null;
+  const keepOwnProvider = shared?.provider && state.provider.id !== 'yahoo';
+  const [takeProvider, setTakeProvider] = useState(false);
+  const adoptProvider = takeProvider ? offeredProvider : null;
+  const changes = existing && depot ? diffPlans(existing, depot) : [];
 
   const accept = () => {
     if (!depot) return;
@@ -76,11 +81,31 @@ export function Import({ code }: { code: string }) {
             <div className="banner">
               {existing.updatedAt > depot.updatedAt
                 ? `Achtung: Dieser Code (${fmtTime(depot.updatedAt)}) ist älter als das gespeicherte Depot (${fmtTime(existing.updatedAt)}).`
-                : 'Das vorhandene Depot wird durch diesen neueren Stand ersetzt.'}
+                : 'Das vorhandene Depot wird durch diesen Stand ersetzt.'}
+              {changes.length > 0 ? (
+                <ul className="changes">
+                  {changes.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              ) : (
+                ' An den Sparplänen ändert sich nichts.'
+              )}
             </div>
           )}
-          {adoptProvider && (
-            <div className="banner">Kurse kommen künftig über EODHD mit dem API-Schlüssel aus dem Code (änderbar in den Einstellungen).</div>
+          {offeredProvider && (
+            <section className="card">
+              <label className="check">
+                <input type="checkbox" checked={takeProvider} onChange={(e) => setTakeProvider(e.target.checked)} />
+                <span>
+                  <strong>Datenquelle übernehmen (EODHD-Schlüssel)</strong>
+                  <span className="muted small block">
+                    Der Code enthält einen API-Schlüssel. Nur ankreuzen, wenn du den Absender kennst: Die Kurse würden dann über sein
+                    EODHD-Konto geladen. Ohne Haken bleibt es bei Yahoo Finance.
+                  </span>
+                </span>
+              </label>
+            </section>
           )}
           {keepOwnProvider && <div className="banner">Der API-Schlüssel im Code wird ignoriert: Dieses Gerät hat schon einen eigenen.</div>}
           <button className="btn primary block big" onClick={accept}>
@@ -90,4 +115,21 @@ export function Import({ code }: { code: string }) {
       )}
     </div>
   );
+}
+
+/** What an update changes, one line per affected plan (shown before replacing a stored depot). */
+function diffPlans(before: Depot, after: Depot): string[] {
+  const out: string[] = [];
+  const old = new Map(before.plans.map((p) => [p.id, p]));
+  for (const p of after.plans) {
+    const o = old.get(p.id);
+    old.delete(p.id);
+    if (!o) out.push(`Neu: ${p.name} (${fmtEur(p.amount)})`);
+    else if (o.amount !== p.amount) out.push(`${p.name}: ${fmtEur(o.amount)} → ${fmtEur(p.amount)}`);
+    else if (o.ticker !== p.ticker || o.type !== p.type || o.start !== p.start || o.day !== p.day || o.end !== p.end || o.childId !== p.childId || o.name !== p.name) {
+      out.push(`Geändert: ${p.name}`);
+    }
+  }
+  for (const o of old.values()) out.push(`Entfernt: ${o.name}`);
+  return out;
 }

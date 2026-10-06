@@ -90,6 +90,16 @@ Yahoo-style tickers, `eodhd.ts` translates; FX via inverted `EURxxx.FOREX`) and 
 The provider config is part of `AppState`; an import adopts a shared key only if the device
 still uses Yahoo. `PRIVACY.md` (repo root) is the privacy policy linked from the app.
 
+## 7c. Known limits of share codes (by design, no server)
+- Codes are not signed. Anyone who has a link knows the depot id and could craft an "update"
+  with other content (or a far-future `updatedAt`). Mitigation: the import screen lists what
+  changes (new/removed/changed plans, amounts) before replacing a stored depot.
+- A shared API key is opt-in when sharing, and opt-in again when importing (checkbox, default
+  off), so a crafted link cannot silently reroute a device's price requests.
+- `carlofolio://` can be registered by other iOS apps; only Universal Links (own domain) fix
+  that. Until then keep keys out of links unless needed.
+- Decoding refuses codes over 16,000 characters and stops inflating at 64 KB.
+
 ## 8. Development notes
 - Styling: plain CSS with tokens in `src/styles.css` (light + dark). No UI frameworks.
 - UI text is German. Grandparent-facing screens: large type, 44px+ touch targets,
