@@ -5,6 +5,7 @@ import { computeDepot, requiredSymbols } from '../src/core/engine';
 import { EodhdProvider, fromEodSymbol, toEodSymbol } from '../src/core/eodhd';
 import { PriceStore } from '../src/core/priceStore';
 import { memorySeriesStorage } from '../src/core/storage';
+import { YahooProvider } from '../src/core/yahoo';
 
 describe('EODHD', () => {
   it('maps Yahoo tickers to EODHD symbols and back', () => {
@@ -84,5 +85,31 @@ describe('demo', () => {
     const p = new DemoProvider();
     expect((await p.resolve('IE00B4L5Y983'))[0].symbol).toBe('EUNL.DE');
     expect(await p.resolve('US0378331005')).toEqual([]);
+  });
+});
+
+describe('Yahoo', () => {
+  it('skips listings that have a live price but no daily closes', async () => {
+    // Real case (IE00BK5BQT80): the Stuttgart fund entry ranks first but has no history.
+    const api = new YahooProvider(
+      async (url) => {
+        if (url.includes('/search')) {
+          return Response.json({ quotes: [{ symbol: 'VWRA.L', exchange: 'LSE' }, { symbol: 'IE00BK5BQT80.SG', exchange: 'STU' }] });
+        }
+        const sg = url.includes('IE00BK5BQT80.SG');
+        return Response.json({
+          chart: {
+            result: [
+              {
+                meta: { currency: sg ? 'EUR' : 'USD', regularMarketPrice: 173.6, longName: 'Vanguard FTSE All-World', exchangeTimezoneName: 'Europe/London' },
+                ...(sg ? {} : { timestamp: [1790838000], indicators: { quote: [{ close: [200.5] }] } }),
+              },
+            ],
+          },
+        });
+      },
+      { q1: 'q1', q2: 'q2' },
+    );
+    expect((await api.resolve('IE00BK5BQT80')).map((l) => l.symbol)).toEqual(['VWRA.L']);
   });
 });
