@@ -51,32 +51,40 @@
   </g>
 </svg>
   <h1>CarloFolio</h1>
-  <p class="muted">Das Depot für die Enkel, einfach im Blick.</p>
+  <p class="muted" data-en="Your grandchildren’s savings, at a glance.">Das Depot für die Enkel, einfach im Blick.</p>
 
   <section id="ok" hidden>
-    <a id="open" class="btn primary" href="#">Depot in der App öffnen</a>
+    <a id="open" class="btn primary" href="#" data-en="Open portfolio in the app">Depot in der App öffnen</a>
     <div class="card">
-      <strong>App noch nicht installiert?</strong>
+      <strong data-en="App not installed yet?">App noch nicht installiert?</strong>
       <ol>
-        <li>CarloFolio installieren: <span id="stores">App Store (iPhone, iPad) oder Google Play (Android)</span>.</li>
-        <li>Danach diesen Link noch einmal antippen.</li>
+        <li data-en='Install CarloFolio: &lt;span id="stores"&gt;App Store (iPhone, iPad) or Google Play (Android)&lt;/span&gt;.'>CarloFolio installieren: <span id="stores">App Store (iPhone, iPad) oder Google Play (Android)</span>.</li>
+        <li data-en="Then tap this link again.">Danach diesen Link noch einmal antippen.</li>
       </ol>
-      <p class="muted">Klappt das Öffnen nicht? Link kopieren, in der App „QR-Code scannen“ → „Code einfügen“ wählen und einfügen.</p>
-      <button id="copy" class="btn" type="button">Link kopieren</button>
+      <p class="muted" data-en="Doesn’t it open? Copy the link, choose “Scan QR code” in the app and paste it under “Paste link”.">Klappt das Öffnen nicht? Link kopieren, in der App „QR-Code scannen“ wählen und unter „Link einfügen“ einfügen.</p>
+      <button id="copy" class="btn" type="button" data-en="Copy link">Link kopieren</button>
     </div>
   </section>
 
   <section id="bad" class="card" hidden>
-    <p>Dieser Link enthält kein Depot. Bitte den Link vollständig öffnen oder neu schicken lassen.</p>
+    <p data-en="This link contains no portfolio. Please open the complete link or ask for it to be sent again.">Dieser Link enthält kein Depot. Bitte den Link vollständig öffnen oder neu schicken lassen.</p>
   </section>
 
-  <p class="muted"><a href="../">Über CarloFolio</a> · <a href="https://github.com/RainerZufall00/carlofolio/blob/main/PRIVACY.md">Datenschutz</a></p>
+  <p class="muted"><a href="../" data-en="About CarloFolio">Über CarloFolio</a> · <a href="https://github.com/RainerZufall00/carlofolio/blob/main/PRIVACY.md" data-en="Privacy">Datenschutz</a></p>
 </main>
 <script>
   // Store pages, once published (leave empty until then).
   var APP_STORE_URL = '';
   var PLAY_STORE_URL = '';
   var ANDROID_PACKAGE = 'de.carlofolio.app';
+
+  // German on German devices, English everywhere else (same rule as the app).
+  var de = /^de\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
+  if (!de) {
+    document.documentElement.lang = 'en';
+    document.title = 'Open portfolio · CarloFolio';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (el) { el.innerHTML = el.getAttribute('data-en'); });
+  }
 
   var payload = location.hash.slice(1);
   if (/^[zj]1\.[A-Za-z0-9_-]+$/.test(payload)) {
@@ -91,10 +99,10 @@
     var links = [];
     if (APP_STORE_URL) links.push('<a href="' + APP_STORE_URL + '">App Store</a>');
     if (PLAY_STORE_URL) links.push('<a href="' + PLAY_STORE_URL + '">Google Play</a>');
-    if (links.length) document.getElementById('stores').innerHTML = links.join(' oder ');
+    if (links.length) document.getElementById('stores').innerHTML = links.join(de ? ' oder ' : ' or ');
     document.getElementById('copy').onclick = function () {
       var b = this;
-      navigator.clipboard.writeText(location.href).then(function () { b.textContent = 'Kopiert'; });
+      navigator.clipboard.writeText(location.href).then(function () { b.textContent = de ? 'Kopiert' : 'Copied'; });
     };
   } else {
     document.getElementById('bad').hidden = false;

@@ -5,6 +5,7 @@ import { dayFromISO, dayFromMs } from './dates';
 import type { Listing, PriceProvider } from './provider';
 import { ProviderError } from './provider';
 import type { Depot, Series } from './types';
+import { tr } from '../i18n';
 
 const CATALOG: Record<string, { isin: string; name: string; currency: string; p0: number; drift: number; vol: number }> = {
   'EUNL.DE': { isin: 'IE00B4L5Y983', name: 'iShares Core MSCI World UCITS ETF', currency: 'EUR', p0: 42, drift: 0.00042, vol: 0.009 },
@@ -37,7 +38,7 @@ export class DemoProvider implements PriceProvider {
   constructor(private readonly now: () => number = Date.now) {}
 
   async history(symbol: string, fromDay: number): Promise<Series> {
-    if (!CATALOG[symbol]) throw new ProviderError('Im Demo-Modus gibt es nur die Beispiel-ETFs.', 'not_found');
+    if (!CATALOG[symbol]) throw new ProviderError(tr('Im Demo-Modus gibt es nur die Beispiel-ETFs.', 'Demo mode only has the sample ETFs.'), 'not_found');
     const now = this.now();
     const all = walk(symbol, dayFromMs(now));
     const i = all.days.findIndex((d) => d >= fromDay);
@@ -73,7 +74,7 @@ export function demoDepot(): Depot {
   });
   return {
     id: 'demo',
-    name: 'Oma & Opa (Beispiel)',
+    name: tr('Oma & Opa (Beispiel)', 'Grandma & Grandpa (sample)'),
     updatedAt: Date.now(),
     children: [
       { id: 'mia', name: 'Mia' },

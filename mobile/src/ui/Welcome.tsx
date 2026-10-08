@@ -2,6 +2,7 @@ import { IonButton, IonContent, IonIcon, IonPage } from '@ionic/react';
 import { peopleOutline, playCircleOutline, scanOutline } from 'ionicons/icons';
 import { useNav } from '../nav';
 import { useStore } from '../state';
+import { tr } from '../i18n';
 
 export function Welcome() {
   const nav = useNav();
@@ -13,21 +14,21 @@ export function Welcome() {
           <div className="brand">
             <img src="/icon.svg" alt="" width={96} height={96} />
             <h1>CarloFolio</h1>
-            <p>Das Depot für die Enkel, einfach im Blick.</p>
+            <p>{tr('Das Depot für die Enkel, einfach im Blick.', 'Your grandchildren’s savings, at a glance.')}</p>
           </div>
           <IonButton expand="block" size="large" onClick={() => nav.push({ name: 'scan' })}>
             <IonIcon slot="start" icon={scanOutline} />
-            Ich habe einen QR-Code
+            {tr('Ich habe einen QR-Code', 'I have a QR code')}
           </IonButton>
           <IonButton expand="block" size="large" fill="outline" onClick={() => setMode('parent')}>
             <IonIcon slot="start" icon={peopleOutline} />
-            Ich richte Depots ein
+            {tr('Ich richte Depots ein', 'I set up portfolios')}
           </IonButton>
           <IonButton expand="block" fill="clear" onClick={startDemo}>
             <IonIcon slot="start" icon={playCircleOutline} />
-            Erst einmal ausprobieren (Demo)
+            {tr('Erst einmal ausprobieren (Demo)', 'Try it first (demo)')}
           </IonButton>
-          <p className="footnote">Alle Daten bleiben auf diesem Gerät. Kein Konto, keine Anmeldung.</p>
+          <p className="footnote">{tr('Alle Daten bleiben auf diesem Gerät. Kein Konto, keine Anmeldung.', 'All data stays on this device. No account, no sign-up.')}</p>
         </div>
       </IonContent>
     </IonPage>

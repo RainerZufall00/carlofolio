@@ -24,12 +24,13 @@ import { DEMO_ISINS } from '../core/demo';
 import { isIsin, type Listing } from '../core/provider';
 import { newId } from '../core/storage';
 import type { Depot, Plan, PlanType } from '../core/types';
-import { fmtEur } from '../format';
+import { fmtEur, fmtNum } from '../format';
 import { services } from '../services';
 import { useNav } from '../nav';
 import { useStore } from '../state';
 import { Section } from './common';
 import { Page } from './Page';
+import { tr } from '../i18n';
 
 // Local calendar day: toISOString() would be UTC and prefill yesterday after midnight.
 const isoToday = () => isoFromDay(today());
@@ -48,7 +49,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
   const [searchError, setSearchError] = useState('');
 
   const [name, setName] = useState(plan?.name ?? '');
-  const [amount, setAmount] = useState(plan ? String(plan.amount).replace('.', ',') : '50');
+  const [amount, setAmount] = useState(plan ? tr(String(plan.amount).replace('.', ','), String(plan.amount)) : '50');
   const [type, setType] = useState<PlanType>(plan?.type ?? 'recurring');
   const [start, setStart] = useState(plan?.start ?? isoToday());
   const [day, setDay] = useState(plan?.day ?? 1);
@@ -62,7 +63,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
       const found = await services.provider.resolve(query);
       setListings(found);
       if (found.length) pick(found[0]);
-      else setSearchError('Nichts gefunden. Bitte ISIN oder Börsenkürzel prüfen.');
+      else setSearchError(tr('Nichts gefunden. Bitte ISIN oder Börsenkürzel prüfen.', 'Nothing found. Please check the ISIN or ticker.'));
     } catch (e) {
       setSearchError((e as Error).message);
     } finally {
@@ -75,8 +76,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
     if (!plan || !name || name === listing?.name) setName(l.name);
   };
 
-  // "1.000,50" (German) and "12.5" both work.
-  const amountNum = Number(amount.includes(',') ? amount.replace(/\./g, '').replace(',', '.') : amount);
+  const amountNum = parseAmount(amount);
   const valid = listing && amountNum > 0 && amountNum <= 1e9 && /^\d{4}-\d{2}-\d{2}$/.test(start) && (!end || end >= start);
 
   const save = () => {
@@ -104,12 +104,12 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
   const remove = () => {
     if (!plan) return;
     void alert({
-      header: 'Löschen?',
-      message: `„${plan.name}“ wird aus dem Depot entfernt.`,
+      header: tr('Löschen?', 'Delete?'),
+      message: tr(`„${plan.name}“ wird aus dem Depot entfernt.`, `“${plan.name}” will be removed from the portfolio.`),
       buttons: [
-        { text: 'Abbrechen', role: 'cancel' },
+        { text: tr('Abbrechen', 'Cancel'), role: 'cancel' },
         {
-          text: 'Löschen',
+          text: tr('Löschen', 'Delete'),
           role: 'destructive',
           handler: () => {
             nav.back();
@@ -122,22 +122,22 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
 
   return (
     <Page
-      title={plan ? 'Sparplan' : 'Neuer Sparplan'}
+      title={plan ? tr('Sparplan', 'Savings plan') : tr('Neuer Sparplan', 'New savings plan')}
       narrow
       actions={
         <IonButton strong disabled={!valid} onClick={save}>
-          Sichern
+          {tr('Sichern', 'Save')}
         </IonButton>
       }
     >
-      <Section title="Wertpapier" />
+      <Section title={tr('Wertpapier', 'Security')} />
       <IonList inset>
         <IonItem>
           <IonInput
-            label="ISIN oder Kürzel"
+            label={tr('ISIN oder Kürzel', 'ISIN or ticker')}
             labelPlacement="stacked"
             value={query}
-            placeholder="z. B. IE00B4L5Y983"
+            placeholder={tr('z. B. IE00B4L5Y983', 'e.g. IE00B4L5Y983')}
             autocapitalize="characters"
             autocorrect={false}
             spellcheck={false}
@@ -145,7 +145,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
             onKeyDown={(e) => e.key === 'Enter' && search()}
           />
           <IonButton slot="end" fill="clear" disabled={searching || !query.trim()} onClick={search}>
-            {searching ? <IonSpinner name="dots" /> : 'Suchen'}
+            {searching ? <IonSpinner name="dots" /> : tr('Suchen', 'Search')}
           </IonButton>
         </IonItem>
         {listings.length > 1 && (
@@ -157,7 +157,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
                     <h3>{l.exchange || l.symbol}</h3>
                     <p>
                       {l.symbol} · {l.currency}
-                      {l.price != null && ` · ${l.price.toLocaleString('de-DE')} ${l.currency}`}
+                      {l.price != null && ` · ${fmtNum(l.price)} ${l.currency}`}
                     </p>
                   </IonLabel>
                 </IonRadio>
@@ -167,7 +167,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
         )}
         {listing && (
           <IonItem>
-            <IonLabel>Börsenkürzel</IonLabel>
+            <IonLabel>{tr('Börsenkürzel', 'Ticker')}</IonLabel>
             <IonNote slot="end">
               {listing.symbol} · {listing.currency}
             </IonNote>
@@ -175,10 +175,10 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
         )}
         <IonItem>
           <IonInput
-            label="Anzeigename"
+            label={tr('Anzeigename', 'Display name')}
             labelPlacement="stacked"
             value={name}
-            placeholder="z. B. Weltweit (MSCI World)"
+            placeholder={tr('z. B. Weltweit (MSCI World)', 'e.g. Global (MSCI World)')}
             maxlength={120}
             onIonInput={(e) => setName(String(e.detail.value ?? ''))}
           />
@@ -188,25 +188,25 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
         {searchError ? (
           <span className="error">{searchError}</span>
         ) : !listing ? (
-          demo ? `Demo: ${DEMO_ISINS.join(', ')}` : 'Zuerst das Wertpapier über die ISIN suchen.'
+          demo ? `Demo: ${DEMO_ISINS.join(', ')}` : tr('Zuerst das Wertpapier über die ISIN suchen.', 'First look up the security by its ISIN.')
         ) : listing.currency !== 'EUR' ? (
-          'Kurse in Fremdwährung werden in Euro umgerechnet.'
+          tr('Kurse in Fremdwährung werden in Euro umgerechnet.', 'Prices in other currencies are converted to euros.')
         ) : null}
       </p>
 
       <IonSegment className="inset-segment" value={type} onIonChange={(e) => setType(e.detail.value as PlanType)}>
         <IonSegmentButton value="recurring">
-          <IonLabel>Monatlich</IonLabel>
+          <IonLabel>{tr('Monatlich', 'Monthly')}</IonLabel>
         </IonSegmentButton>
         <IonSegmentButton value="one_time">
-          <IonLabel>Einmalkauf</IonLabel>
+          <IonLabel>{tr('Einmalkauf', 'One-off')}</IonLabel>
         </IonSegmentButton>
       </IonSegment>
 
       <IonList inset>
         <IonItem>
           <IonInput
-            label={type === 'recurring' ? 'Betrag pro Monat (€)' : 'Betrag (€)'}
+            label={type === 'recurring' ? tr('Betrag pro Monat (€)', 'Amount per month (€)') : tr('Betrag (€)', 'Amount (€)')}
             labelPlacement="stacked"
             inputmode="decimal"
             value={amount}
@@ -215,7 +215,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
         </IonItem>
         <IonItem>
           <IonInput
-            label={type === 'recurring' ? 'Erste Ausführung ab' : 'Kaufdatum'}
+            label={type === 'recurring' ? tr('Erste Ausführung ab', 'First execution from') : tr('Kaufdatum', 'Purchase date')}
             labelPlacement="stacked"
             type="date"
             value={start}
@@ -225,17 +225,23 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
         {type === 'recurring' && (
           <>
             <IonItem>
-              <IonSelect label="Ausführungstag" value={day} interface="action-sheet" cancelText="Abbrechen" onIonChange={(e) => setDay(Number(e.detail.value))}>
+              <IonSelect
+                label={tr('Ausführungstag', 'Execution day')}
+                value={day}
+                interface="action-sheet"
+                cancelText={tr('Abbrechen', 'Cancel')}
+                onIonChange={(e) => setDay(Number(e.detail.value))}
+              >
                 {Array.from({ length: 28 }, (_, i) => (
                   <IonSelectOption key={i + 1} value={i + 1}>
-                    {i + 1}.
+                    {tr(`${i + 1}.`, String(i + 1))}
                   </IonSelectOption>
                 ))}
               </IonSelect>
             </IonItem>
             <IonItem>
               <IonInput
-                label="Beendet am (optional)"
+                label={tr('Beendet am (optional)', 'Ends on (optional)')}
                 labelPlacement="stacked"
                 type="date"
                 value={end}
@@ -248,8 +254,14 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
         )}
         {depot.children.length > 0 && (
           <IonItem>
-            <IonSelect label="Für" value={childId} interface="action-sheet" cancelText="Abbrechen" onIonChange={(e) => setChildId(String(e.detail.value))}>
-              <IonSelectOption value="">Kein bestimmtes Kind</IonSelectOption>
+            <IonSelect
+              label={tr('Für', 'For')}
+              value={childId}
+              interface="action-sheet"
+              cancelText={tr('Abbrechen', 'Cancel')}
+              onIonChange={(e) => setChildId(String(e.detail.value))}
+            >
+              <IonSelectOption value="">{tr('Kein bestimmtes Kind', 'No specific child')}</IonSelectOption>
               {depot.children.map((c) => (
                 <IonSelectOption key={c.id} value={c.id}>
                   {c.name}
@@ -261,23 +273,40 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
       </IonList>
       <p className="list-footer">
         {type === 'recurring'
-          ? 'Fällt der Ausführungstag auf ein Wochenende oder einen Feiertag, zählt der nächste Handelstag. Startet der Sparplan erst im Folgemonat, das Datum entsprechend setzen.'
-          : 'Fällt der Tag auf ein Wochenende oder einen Feiertag, zählt der nächste Handelstag.'}
+          ? tr(
+              'Fällt der Ausführungstag auf ein Wochenende oder einen Feiertag, zählt der nächste Handelstag. Startet der Sparplan erst im Folgemonat, das Datum entsprechend setzen.',
+              'If the execution day falls on a weekend or holiday, the next trading day counts. If the plan only starts the following month, set the date accordingly.',
+            )
+          : tr(
+              'Fällt der Tag auf ein Wochenende oder einen Feiertag, zählt der nächste Handelstag.',
+              'If the day falls on a weekend or holiday, the next trading day counts.',
+            )}
       </p>
 
       <div className="page-actions">
         <IonButton expand="block" disabled={!valid} onClick={save}>
-          {plan ? 'Sichern' : `Hinzufügen${amountNum > 0 ? ` (${fmtEur(amountNum)}${type === 'recurring' ? '/Monat' : ''})` : ''}`}
+          {plan
+            ? tr('Sichern', 'Save')
+            : `${tr('Hinzufügen', 'Add')}${amountNum > 0 ? ` (${fmtEur(amountNum)}${type === 'recurring' ? tr('/Monat', '/month') : ''})` : ''}`}
         </IonButton>
       </div>
 
       {plan && (
         <IonList inset>
           <IonItem button detail={false} onClick={remove}>
-            <IonLabel color="danger">Sparplan löschen</IonLabel>
+            <IonLabel color="danger">{tr('Sparplan löschen', 'Delete savings plan')}</IonLabel>
           </IonItem>
         </IonList>
       )}
     </Page>
   );
+}
+
+/** "1.000,50" (German), "1,000.50" (English) and "12.5" all work: with both separators the last one is the decimal point. */
+function parseAmount(s: string): number {
+  const t = s.trim();
+  const comma = t.lastIndexOf(',');
+  if (comma < 0) return Number(t);
+  if (t.lastIndexOf('.') > comma) return Number(t.replace(/,/g, ''));
+  return Number(t.replace(/\./g, '').replace(',', '.'));
 }

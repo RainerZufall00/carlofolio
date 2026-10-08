@@ -41,14 +41,21 @@
   </g>
 </svg>
   <h1>CarloFolio</h1>
-  <p>ETF-Sparpläne für die Enkel, für Großeltern einfach im Blick. Eine App für iPhone, iPad und Android, ohne Server und ohne Konto.</p>
+  <p data-en="ETF savings plans for the grandchildren, easy for grandparents to follow. An app for iPhone, iPad and Android, with no server and no account.">ETF-Sparpläne für die Enkel, für Großeltern einfach im Blick. Eine App für iPhone, iPad und Android, ohne Server und ohne Konto.</p>
   <ul>
-    <li>Eltern legen die Depots an und teilen sie per QR-Code oder Link.</li>
-    <li>Die Großeltern sehen Wert, Verlauf und Käufe, groß und übersichtlich.</li>
-    <li>Alle Daten bleiben auf dem Gerät. Kurse kommen einmal täglich direkt von Yahoo Finance.</li>
+    <li data-en="Parents set up the portfolios and share them by QR code or link.">Eltern legen die Depots an und teilen sie per QR-Code oder Link.</li>
+    <li data-en="Grandparents see value, history and purchases, large and clear.">Die Großeltern sehen Wert, Verlauf und Käufe, groß und übersichtlich.</li>
+    <li data-en="All data stays on the device. Prices come once a day directly from Yahoo Finance.">Alle Daten bleiben auf dem Gerät. Kurse kommen einmal täglich direkt von Yahoo Finance.</li>
   </ul>
-  <p><a href="https://github.com/RainerZufall00/carlofolio">Quellcode auf GitHub</a> · <a href="https://github.com/RainerZufall00/carlofolio/blob/main/PRIVACY.md">Datenschutz</a></p>
-  <p class="muted">Keine Anlageberatung.</p>
+  <p><a href="https://github.com/RainerZufall00/carlofolio/issues" data-en="Help &amp; contact">Hilfe &amp; Kontakt</a> · <a href="https://github.com/RainerZufall00/carlofolio" data-en="Source code on GitHub">Quellcode auf GitHub</a> · <a href="https://github.com/RainerZufall00/carlofolio/blob/main/PRIVACY.md" data-en="Privacy">Datenschutz</a></p>
+  <p class="muted" data-en="Not investment advice.">Keine Anlageberatung.</p>
 </main>
+<script>
+  // German on German devices, English everywhere else (same rule as the app).
+  if (!/^de\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '')) {
+    document.documentElement.lang = 'en';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (el) { el.innerHTML = el.getAttribute('data-en'); });
+  }
+</script>
 </body>
 </html>

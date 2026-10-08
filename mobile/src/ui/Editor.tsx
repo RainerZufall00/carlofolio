@@ -10,6 +10,7 @@ import { useNav } from '../nav';
 import { useStore } from '../state';
 import { Section } from './common';
 import { Page } from './Page';
+import { tr } from '../i18n';
 
 export function Editor({ depot }: { depot: Depot }) {
   const nav = useNav();
@@ -31,20 +32,29 @@ export function Editor({ depot }: { depot: Depot }) {
     const used = depot.plans.filter((p) => p.childId === id).length;
     if (!used) return doIt();
     void alert({
-      header: 'Kind entfernen?',
-      message: `${used} Sparplan/-pläne gehören zu diesem Kind. Sie bleiben im Depot, aber ohne Zuordnung.`,
-      buttons: [{ text: 'Abbrechen', role: 'cancel' }, { text: 'Entfernen', role: 'destructive', handler: doIt }],
+      header: tr('Kind entfernen?', 'Remove child?'),
+      message: tr(
+        `${used} Sparplan/-pläne gehören zu diesem Kind. Sie bleiben im Depot, aber ohne Zuordnung.`,
+        `${used} savings plan(s) belong to this child. They stay in the portfolio, unassigned.`,
+      ),
+      buttons: [
+        { text: tr('Abbrechen', 'Cancel'), role: 'cancel' },
+        { text: tr('Entfernen', 'Remove'), role: 'destructive', handler: doIt },
+      ],
     });
   };
 
   const removeDepot = () =>
     void alert({
-      header: 'Depot löschen?',
-      message: `„${depot.name || 'Unbenannt'}“ mit allen Sparplänen wird von diesem Gerät gelöscht.`,
+      header: tr('Depot löschen?', 'Delete portfolio?'),
+      message: tr(
+        `„${depot.name || 'Unbenannt'}“ mit allen Sparplänen wird von diesem Gerät gelöscht.`,
+        `“${depot.name || 'Untitled'}” and all its savings plans will be deleted from this device.`,
+      ),
       buttons: [
-        { text: 'Abbrechen', role: 'cancel' },
+        { text: tr('Abbrechen', 'Cancel'), role: 'cancel' },
         {
-          text: 'Löschen',
+          text: tr('Löschen', 'Delete'),
           role: 'destructive',
           handler: () => {
             nav.reset({ name: 'home' });
@@ -57,14 +67,14 @@ export function Editor({ depot }: { depot: Depot }) {
   const childOf = (id?: string) => depot.children.find((c) => c.id === id)?.name;
 
   return (
-    <Page title="Bearbeiten" narrow>
+    <Page title={tr('Bearbeiten', 'Edit')} narrow>
       <IonList inset>
         <IonItem>
           <IonInput
             label="Name"
             labelPlacement="stacked"
             value={depot.name}
-            placeholder="z. B. Oma & Opa Müller"
+            placeholder={tr('z. B. Oma & Opa Müller', 'e.g. Grandma & Grandpa Smith')}
             maxlength={80}
             autoFocus={!depot.name}
             onIonInput={(e) => save({ name: String(e.detail.value ?? '') })}
@@ -72,40 +82,45 @@ export function Editor({ depot }: { depot: Depot }) {
         </IonItem>
       </IonList>
 
-      <Section title="Kinder" />
+      <Section title={tr('Kinder', 'Children')} />
       <IonList inset>
         {depot.children.map((c) => (
           <IonItemSliding key={c.id}>
             <IonItem>
               <IonLabel>{c.name}</IonLabel>
-              <IonButton slot="end" fill="clear" color="danger" onClick={() => removeChild(c.id)} aria-label={`${c.name} entfernen`}>
+              <IonButton slot="end" fill="clear" color="danger" onClick={() => removeChild(c.id)} aria-label={tr(`${c.name} entfernen`, `Remove ${c.name}`)}>
                 <IonIcon slot="icon-only" icon={trashOutline} />
               </IonButton>
             </IonItem>
             <IonItemOptions side="end">
               <IonItemOption color="danger" onClick={() => removeChild(c.id)}>
-                Entfernen
+                {tr('Entfernen', 'Remove')}
               </IonItemOption>
             </IonItemOptions>
           </IonItemSliding>
         ))}
         <IonItem>
           <IonInput
-            aria-label="Name des Kindes"
-            placeholder="Kind hinzufügen"
+            aria-label={tr('Name des Kindes', 'Child’s name')}
+            placeholder={tr('Kind hinzufügen', 'Add child')}
             value={childName}
             maxlength={60}
             onIonInput={(e) => setChildName(String(e.detail.value ?? ''))}
             onKeyDown={(e) => e.key === 'Enter' && addChild()}
           />
-          <IonButton slot="end" fill="clear" disabled={!childName.trim()} onClick={addChild} aria-label="Kind hinzufügen">
+          <IonButton slot="end" fill="clear" disabled={!childName.trim()} onClick={addChild} aria-label={tr('Kind hinzufügen', 'Add child')}>
             <IonIcon slot="icon-only" icon={addCircleOutline} />
           </IonButton>
         </IonItem>
       </IonList>
-      <p className="list-footer">Sparpläne können einem Kind zugeordnet werden. Dann gibt es pro Kind eine eigene Ansicht.</p>
+      <p className="list-footer">
+        {tr(
+          'Sparpläne können einem Kind zugeordnet werden. Dann gibt es pro Kind eine eigene Ansicht.',
+          'Savings plans can be assigned to a child. Each child then gets their own view.',
+        )}
+      </p>
 
-      <Section title="Sparpläne & Käufe" />
+      <Section title={tr('Sparpläne & Käufe', 'Savings plans & purchases')} />
       <IonList inset>
         {depot.plans.map((p) => (
           <IonItem key={p.id} button detail onClick={() => nav.push({ name: 'plan', depotId: depot.id, planId: p.id })}>
@@ -118,13 +133,13 @@ export function Editor({ depot }: { depot: Depot }) {
         ))}
         <IonItem button detail={false} onClick={() => nav.push({ name: 'plan', depotId: depot.id, planId: null })}>
           <IonIcon slot="start" icon={addCircleOutline} color="primary" />
-          <IonLabel color="primary">Sparplan oder Kauf hinzufügen</IonLabel>
+          <IonLabel color="primary">{tr('Sparplan oder Kauf hinzufügen', 'Add savings plan or purchase')}</IonLabel>
         </IonItem>
       </IonList>
 
       <IonList inset>
         <IonItem button detail={false} onClick={removeDepot}>
-          <IonLabel color="danger">Depot löschen</IonLabel>
+          <IonLabel color="danger">{tr('Depot löschen', 'Delete portfolio')}</IonLabel>
         </IonItem>
       </IonList>
     </Page>

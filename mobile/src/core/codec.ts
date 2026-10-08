@@ -8,6 +8,7 @@
 
 import { dayFromISO, isoFromDay } from './dates';
 import type { Child, Depot, Plan, ProviderConfig } from './types';
+import { tr } from '../i18n';
 
 export interface Shared {
   depot: Depot;
@@ -58,21 +59,21 @@ const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const SYMBOL_RE = /^[A-Za-z0-9.^=\-]{1,20}$/;
 
 function bad(what: string): never {
-  throw new CodecError(`Ungültiger Code (${what})`);
+  throw new CodecError(`${tr('Ungültiger Code', 'Invalid code')} (${what})`);
 }
 
 function fromTuple(t: unknown): Shared {
-  if (!Array.isArray(t)) bad('Aufbau');
+  if (!Array.isArray(t)) bad(tr('Aufbau', 'structure'));
   const [v, id, name, updated, children, plans, prov] = t as unknown[];
   if (typeof v === 'number' && v > VERSION) {
-    throw new CodecError('Dieser Code stammt aus einer neueren App-Version. Bitte die App aktualisieren.');
+    throw new CodecError(tr('Dieser Code stammt aus einer neueren App-Version. Bitte die App aktualisieren.', 'This code comes from a newer app version. Please update the app.'));
   }
-  if (v !== VERSION || t.length < 6) bad('Aufbau');
+  if (v !== VERSION || t.length < 6) bad(tr('Aufbau', 'structure'));
   if (!isStr(id, 40) || !ID_RE.test(id)) bad('ID');
-  if (!isStr(name, 80)) bad('Name');
-  if (!isInt(updated, 0, 4_102_444_800)) bad('Datum');
-  if (!Array.isArray(children) || children.length > 20) bad('Kinder');
-  if (!Array.isArray(plans) || plans.length > 100) bad('Sparpläne');
+  if (!isStr(name, 80)) bad(tr('Name', 'name'));
+  if (!isInt(updated, 0, 4_102_444_800)) bad(tr('Datum', 'date'));
+  if (!Array.isArray(children) || children.length > 20) bad(tr('Kinder', 'children'));
+  if (!Array.isArray(plans) || plans.length > 100) bad(tr('Sparpläne', 'savings plans'));
 
   const seen = new Set<string>();
   const unique = (id: string, what: string) => {
@@ -80,23 +81,23 @@ function fromTuple(t: unknown): Shared {
     seen.add(id);
   };
   const kids: Child[] = (children as unknown[]).map((c) => {
-    if (!Array.isArray(c) || !isStr(c[0], 40) || !ID_RE.test(c[0]) || !isStr(c[1], 60)) bad('Kind');
-    unique(`k:${c[0]}`, 'Kind');
+    if (!Array.isArray(c) || !isStr(c[0], 40) || !ID_RE.test(c[0]) || !isStr(c[1], 60)) bad(tr('Kind', 'child'));
+    unique(`k:${c[0]}`, tr('Kind', 'child'));
     return { id: c[0], name: c[1] };
   });
   const parsed: Plan[] = (plans as unknown[]).map((p) => {
-    if (!Array.isArray(p) || p.length < 11) bad('Sparplan');
+    if (!Array.isArray(p) || p.length < 11) bad(tr('Sparplan', 'savings plan'));
     const [pid, isin, ticker, currency, pname, amount, type, start, day, end, child] = p as unknown[];
-    if (!isStr(pid, 40) || !ID_RE.test(pid) || !isStr(isin, 20) || !isStr(pname, 120)) bad('Sparplan');
-    if (!isStr(ticker, 20) || !SYMBOL_RE.test(ticker)) bad('Ticker');
-    if (!isStr(currency, 5) || !/^[A-Za-z]{3}$/.test(currency)) bad('Währung');
-    if (typeof amount !== 'number' || !(amount > 0) || amount > 1e9) bad('Betrag');
-    if (type !== 0 && type !== 1) bad('Typ');
-    if (!isInt(start, DAY_MIN, DAY_MAX)) bad('Startdatum');
-    if (!isInt(day, 0, 28)) bad('Ausführungstag');
-    if (end !== 0 && !isInt(end, DAY_MIN, DAY_MAX)) bad('Enddatum');
-    if (!isInt(child, -1, kids.length - 1)) bad('Kind-Zuordnung');
-    unique(`p:${pid}`, 'Sparplan');
+    if (!isStr(pid, 40) || !ID_RE.test(pid) || !isStr(isin, 20) || !isStr(pname, 120)) bad(tr('Sparplan', 'savings plan'));
+    if (!isStr(ticker, 20) || !SYMBOL_RE.test(ticker)) bad(tr('Ticker', 'ticker'));
+    if (!isStr(currency, 5) || !/^[A-Za-z]{3}$/.test(currency)) bad(tr('Währung', 'currency'));
+    if (typeof amount !== 'number' || !(amount > 0) || amount > 1e9) bad(tr('Betrag', 'amount'));
+    if (type !== 0 && type !== 1) bad(tr('Typ', 'type'));
+    if (!isInt(start, DAY_MIN, DAY_MAX)) bad(tr('Startdatum', 'start date'));
+    if (!isInt(day, 0, 28)) bad(tr('Ausführungstag', 'execution day'));
+    if (end !== 0 && !isInt(end, DAY_MIN, DAY_MAX)) bad(tr('Enddatum', 'end date'));
+    if (!isInt(child, -1, kids.length - 1)) bad(tr('Kind-Zuordnung', 'child assignment'));
+    unique(`p:${pid}`, tr('Sparplan', 'savings plan'));
     const plan: Plan = {
       id: pid,
       isin,
@@ -114,7 +115,7 @@ function fromTuple(t: unknown): Shared {
   });
   let provider: Shared['provider'] = null;
   if (prov !== undefined) {
-    if (!Array.isArray(prov) || prov[0] !== 'eodhd' || !isStr(prov[1], 128) || !/^[A-Za-z0-9._-]+$/.test(prov[1])) bad('Datenquelle');
+    if (!Array.isArray(prov) || prov[0] !== 'eodhd' || !isStr(prov[1], 128) || !/^[A-Za-z0-9._-]+$/.test(prov[1])) bad(tr('Datenquelle', 'data source'));
     provider = { id: 'eodhd', key: prov[1] };
   }
   return { depot: { id, name, children: kids, plans: parsed, updatedAt: updated * 1000 }, provider };
@@ -155,7 +156,7 @@ async function pipe(bytes: Uint8Array, stream: GenericTransformStream, limit = I
     if (size > limit) {
       // A decompression bomb: stop inflating instead of materializing it.
       await reader.cancel().catch(() => undefined);
-      throw new CodecError('Der Code ist zu groß.');
+      throw new CodecError(tr('Der Code ist zu groß.', 'The code is too large.'));
     }
     chunks.push(value);
   }
@@ -182,28 +183,28 @@ export async function encodeDepot(depot: Depot, provider?: ProviderConfig): Prom
 /** Accepts a bare payload, a carlofolio:// or https://…#payload link, or text containing one. */
 export async function decodeShare(input: string): Promise<Shared> {
   const m = /(?:^|[?&]d=|#|\s)([zj]1\.[A-Za-z0-9_-]+)/.exec(input.trim());
-  if (!m) throw new CodecError('Das ist kein CarloFolio-Code.');
+  if (!m) throw new CodecError(tr('Das ist kein CarloFolio-Code.', 'This is not a CarloFolio code.'));
   const [kind, data] = [m[1][0], m[1].slice(3)];
-  if (data.length > MAX_CODE_CHARS) throw new CodecError('Der Code ist zu groß.');
+  if (data.length > MAX_CODE_CHARS) throw new CodecError(tr('Der Code ist zu groß.', 'The code is too large.'));
   let bytes: Uint8Array;
   try {
     bytes = fromB64url(data);
     if (kind === 'z') {
       if (typeof DecompressionStream === 'undefined') {
-        throw new CodecError('Dieses Gerät kann den Code nicht lesen. Bitte das Betriebssystem aktualisieren.');
+        throw new CodecError(tr('Dieses Gerät kann den Code nicht lesen. Bitte das Betriebssystem aktualisieren.', 'This device cannot read the code. Please update the operating system.'));
       }
       bytes = await pipe(bytes, new DecompressionStream('deflate-raw'), MAX_PAYLOAD);
     }
   } catch (e) {
     if (e instanceof CodecError) throw e;
-    throw new CodecError('Der Code ist beschädigt oder unvollständig.');
+    throw new CodecError(tr('Der Code ist beschädigt oder unvollständig.', 'The code is damaged or incomplete.'));
   }
-  if (bytes.length > MAX_PAYLOAD) throw new CodecError('Der Code ist zu groß.');
+  if (bytes.length > MAX_PAYLOAD) throw new CodecError(tr('Der Code ist zu groß.', 'The code is too large.'));
   let tuple: unknown;
   try {
     tuple = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
-    throw new CodecError('Der Code ist beschädigt oder unvollständig.');
+    throw new CodecError(tr('Der Code ist beschädigt oder unvollständig.', 'The code is damaged or incomplete.'));
   }
   return fromTuple(tuple);
 }

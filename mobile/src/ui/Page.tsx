@@ -17,6 +17,7 @@ import {
 import type { ReactNode } from 'react';
 import { useNav } from '../nav';
 import { useStore } from '../state';
+import { tr } from '../i18n';
 
 interface Props {
   title: string;
@@ -63,7 +64,7 @@ export function Page({ title, subtitle, back = true, actions, onRefresh, narrow,
           {subtitle}
           {demo && (
             <div className="notice demo-notice">
-              <span>Demo mit Beispieldaten, nichts wird gespeichert.</span>
+              <span>{tr('Demo mit Beispieldaten, nichts wird gespeichert.', 'Demo with sample data, nothing is saved.')}</span>
               <IonButton
                 size="small"
                 fill="clear"
@@ -72,7 +73,7 @@ export function Page({ title, subtitle, back = true, actions, onRefresh, narrow,
                   nav.reset({ name: 'home' });
                 }}
               >
-                Beenden
+                {tr('Beenden', 'End')}
               </IonButton>
             </div>
           )}

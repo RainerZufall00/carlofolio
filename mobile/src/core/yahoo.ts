@@ -7,6 +7,7 @@
 import { dayInTimezone, MS_PER_DAY } from './dates';
 import { isIsin, type Listing, type PriceProvider, ProviderError } from './provider';
 import type { Series } from './types';
+import { tr } from '../i18n';
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -87,22 +88,22 @@ export class YahooProvider implements PriceProvider {
     try {
       res = await this.fetchFn(url, { headers: this.headers });
     } catch (e) {
-      throw new ProviderError(`Keine Verbindung zu Yahoo (${(e as Error).message})`, 'network');
+      throw new ProviderError(`${tr('Keine Verbindung zu Yahoo', 'No connection to Yahoo')} (${(e as Error).message})`, 'network');
     }
-    if (res.status === 429) throw new ProviderError('Yahoo: zu viele Anfragen, bitte später erneut versuchen', 'rate_limited');
-    if (res.status === 404) throw new ProviderError('Yahoo: Wertpapier nicht gefunden', 'not_found');
+    if (res.status === 429) throw new ProviderError(tr('Yahoo: zu viele Anfragen, bitte später erneut versuchen', 'Yahoo: too many requests, please try again later'), 'rate_limited');
+    if (res.status === 404) throw new ProviderError(tr('Yahoo: Wertpapier nicht gefunden', 'Yahoo: security not found'), 'not_found');
     if (!res.ok) throw new ProviderError(`Yahoo: HTTP ${res.status}`, 'bad_response');
     try {
       return await res.json();
     } catch {
-      throw new ProviderError('Yahoo: ungültige Antwort', 'bad_response');
+      throw new ProviderError(tr('Yahoo: ungültige Antwort', 'Yahoo: invalid response'), 'bad_response');
     }
   }
 
   private async chart(symbol: string, query: string): Promise<ChartResult> {
     const json = await this.getJson(`${this.base.q1}/v8/finance/chart/${encodeURIComponent(symbol)}?${query}`);
     const result = json?.chart?.result?.[0];
-    if (!result) throw new ProviderError(`Yahoo: keine Kursdaten für ${symbol}`, 'not_found');
+    if (!result) throw new ProviderError(`${tr('Yahoo: keine Kursdaten für', 'Yahoo: no price data for')} ${symbol}`, 'not_found');
     return result;
   }
 

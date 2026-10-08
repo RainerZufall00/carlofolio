@@ -1,0 +1,34 @@
+Großeltern, die für ihre Enkel einen ETF-Sparplan besparen, möchten wissen, was daraus geworden ist. CarloFolio zeigt es ihnen, ohne Online-Banking und ohne Fachchinesisch: Wie viel ist das Depot heute wert? Wie viel wurde eingezahlt? Wie hat es sich entwickelt?
+
+SO FUNKTIONIERT ES
+1. Die Eltern legen in CarloFolio ein Depot für die Großeltern an, mit den Enkelkindern und ihren Sparplänen.
+2. Sie zeigen den QR-Code oder schicken einen Link.
+3. Oma und Opa scannen den Code mit ihrem Handy oder Tablet. Fertig.
+Ändert sich etwas, wird einfach erneut geteilt und das Depot aktualisiert sich.
+
+FÜR DIE GROSSELTERN
+• Aktueller Wert, Einzahlungen und Gewinn auf einen Blick
+• Verlauf als Diagramm: 1 Monat, 6 Monate, 1 Jahr oder seit Beginn
+• Eine eigene Ansicht für jedes Enkelkind
+• Alle Anlagen und die letzten Käufe übersichtlich aufgelistet
+• Große Schrift, große Schaltflächen, Gewinne und Verluste immer mit Pfeil und nicht nur mit Farbe
+• Nur ansehen, nichts falsch machen: Ändern kann nur die Familie, auf Wunsch mit PIN geschützt
+
+FÜR DIE ELTERN
+• Mehrere Depots, zum Beispiel für beide Großelternpaare, mit Gesamtwert
+• Sparplan in einer Minute: ISIN eingeben, Betrag und Ausführungstag wählen
+• Monatliche Sparpläne und Einmalkäufe, mit Start- und optionalem Enddatum
+• Käufe werden automatisch mit den echten Schlusskursen berechnet, inklusive Wechselkurs bei Fremdwährungen
+
+KEIN KONTO, KEIN SERVER
+CarloFolio braucht keine Anmeldung und hat keinen eigenen Server. Alle Depots bleiben auf dem Gerät. Die App lädt nur Börsenkurse, direkt vom Kursanbieter (standardmäßig Yahoo Finance), automatisch höchstens einmal am Tag. Keine Werbung, kein Tracking, keine Analyse. Der Quellcode ist auf GitHub einsehbar.
+
+AUCH DAS IST DABEI
+• Läuft auf iPhone und iPad, auf dem iPad mit zweispaltiger Ansicht
+• Hell- und Dunkelmodus
+• Funktioniert mit zwischengespeicherten Kursen auch offline
+• Demo-Modus mit Beispieldepot zum Ausprobieren
+• Auf Deutsch und Englisch, passend zur Gerätesprache
+
+WICHTIG
+CarloFolio ist eine Übersicht, keine Bank und kein Broker. Die App ist nicht mit einem echten Depot verbunden, sondern rechnet die eingetragenen Sparpläne mit den Börsenkursen nach. Abweichungen zum Depotauszug (z. B. durch Gebühren, Teilausführungen oder Ausschüttungen) sind möglich. Kurse ohne Gewähr. Keine Anlageberatung.

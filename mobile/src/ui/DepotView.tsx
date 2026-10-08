@@ -11,9 +11,10 @@ import { usePrices, useStore } from '../state';
 import { Chart } from './Chart';
 import { Delta, Section } from './common';
 import { Page } from './Page';
+import { tr } from '../i18n';
 
-type Range = '1M' | '6M' | '1J' | 'MAX';
-const RANGE_DAYS: Record<Range, number> = { '1M': 31, '6M': 183, '1J': 366, MAX: Infinity };
+type Range = '1M' | '6M' | '1Y' | 'MAX';
+const RANGE_DAYS: Record<Range, number> = { '1M': 31, '6M': 183, '1Y': 366, MAX: Infinity };
 
 export function DepotView({ depot, root = false }: { depot: Depot; root?: boolean }) {
   const nav = useNav();
@@ -42,7 +43,7 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
   // The grandchild is who the depot is for: their name on top, the grandparents below it.
   const grandparents = depot.name.trim();
   const kids = depot.children.map((c) => c.name.trim()).filter(Boolean);
-  const title = view.childId ? view.title : kids.length ? joinNames(kids) : grandparents || 'Depot';
+  const title = view.childId ? view.title : kids.length ? joinNames(kids) : grandparents || tr('Depot', 'Portfolio');
   const subtitle = title !== grandparents ? grandparents : '';
 
   return (
@@ -52,7 +53,11 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
         <>
           {subtitle && <p className="title-sub">{subtitle}</p>}
           <p className="caption">
-            {refreshing ? 'Kurse werden aktualisiert …' : result.asOf ? `Stand ${fmtTime(result.asOf)}` : 'Kurse werden geladen …'}
+            {refreshing
+              ? tr('Kurse werden aktualisiert …', 'Updating prices …')
+              : result.asOf
+                ? `${tr('Stand', 'As of')} ${fmtTime(result.asOf)}`
+                : tr('Kurse werden geladen …', 'Loading prices …')}
           </p>
         </>
       }
@@ -61,15 +66,15 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
       actions={
         parent ? (
           <>
-            <IonButton onClick={() => nav.push({ name: 'share', id: depot.id })} aria-label="Teilen">
+            <IonButton onClick={() => nav.push({ name: 'share', id: depot.id })} aria-label={tr('Teilen', 'Share')}>
               <IonIcon slot="icon-only" icon={qrCodeOutline} />
             </IonButton>
-            <IonButton onClick={() => nav.push({ name: 'edit', id: depot.id })} aria-label="Bearbeiten">
+            <IonButton onClick={() => nav.push({ name: 'edit', id: depot.id })} aria-label={tr('Bearbeiten', 'Edit')}>
               <IonIcon slot="icon-only" icon={createOutline} />
             </IonButton>
           </>
         ) : (
-          <IonButton onClick={() => nav.push({ name: 'settings' })} aria-label="Einstellungen">
+          <IonButton onClick={() => nav.push({ name: 'settings' })} aria-label={tr('Einstellungen', 'Settings')}>
             <IonIcon slot="icon-only" icon={settingsOutline} />
           </IonButton>
         )
@@ -77,24 +82,30 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
     >
 
       {failed.length > 0 && !refreshing && (
-        <div className="notice">Kurse konnten nicht aktualisiert werden. Angezeigt wird der letzte bekannte Stand.</div>
+        <div className="notice">
+          {tr('Kurse konnten nicht aktualisiert werden. Angezeigt wird der letzte bekannte Stand.', 'Prices could not be updated. Showing the last known values.')}
+        </div>
       )}
-      {result.missing.length > 0 && <div className="notice">Für {result.missing.join(', ')} liegen noch keine Kurse vor.</div>}
+      {result.missing.length > 0 && (
+        <div className="notice">{tr(`Für ${result.missing.join(', ')} liegen noch keine Kurse vor.`, `No prices yet for ${result.missing.join(', ')}.`)}</div>
+      )}
       {result.unpriced.map((u) => (
         <div key={u.plan} className="notice">
-          „{u.plan}“: Für {u.count === 1 ? '1 Kauf' : `${u.count} Käufe`} gibt es keine Kurse zum Kaufdatum (z. B. vor dem Börsenstart
-          des ETFs). {u.count === 1 ? 'Er ist' : 'Sie sind'} nicht eingerechnet.
+          {tr(
+            `„${u.plan}“: Für ${u.count === 1 ? '1 Kauf' : `${u.count} Käufe`} gibt es keine Kurse zum Kaufdatum (z. B. vor dem Börsenstart des ETFs). ${u.count === 1 ? 'Er ist' : 'Sie sind'} nicht eingerechnet.`,
+            `“${u.plan}”: ${u.count === 1 ? '1 purchase has' : `${u.count} purchases have`} no price on the purchase date (e.g. before the ETF was listed) and ${u.count === 1 ? 'is' : 'are'} not included.`,
+          )}
         </div>
       ))}
 
       {!depot.plans.length ? (
         <IonList inset>
           <IonItem lines="none">
-            <IonLabel className="ion-text-wrap">Dieses Depot hat noch keine Sparpläne.</IonLabel>
+            <IonLabel className="ion-text-wrap">{tr('Dieses Depot hat noch keine Sparpläne.', 'This portfolio has no savings plans yet.')}</IonLabel>
           </IonItem>
           {parent && (
             <IonItem button detail onClick={() => nav.push({ name: 'plan', depotId: depot.id, planId: null })}>
-              <IonLabel color="primary">Sparplan hinzufügen</IonLabel>
+              <IonLabel color="primary">{tr('Sparplan hinzufügen', 'Add savings plan')}</IonLabel>
             </IonItem>
           )}
         </IonList>
@@ -112,7 +123,7 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
             >
               {views.map((v) => (
                 <IonSegmentButton key={v.childId ?? 'all'} value={v.childId ?? 'all'}>
-                  <IonLabel>{v.childId ? v.title : 'Alle'}</IonLabel>
+                  <IonLabel>{v.childId ? v.title : tr('Alle', 'All')}</IonLabel>
                 </IonSegmentButton>
               ))}
             </IonSegment>
@@ -121,28 +132,30 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
           <div className="split">
             <div className="split-main">
               <section className="tile hero">
-                <div className="hero-label">{asset ? asset.name : 'Aktueller Wert'}</div>
+                <div className="hero-label">{asset ? asset.name : tr('Aktueller Wert', 'Current value')}</div>
                 <div className="hero-value">{fmtEur(stats.value)}</div>
                 <div className="hero-row">
-                  <span>Eingezahlt {fmtEur(stats.invested)}</span>
+                  <span>
+                    {tr('Eingezahlt', 'Invested')} {fmtEur(stats.invested)}
+                  </span>
                   <Delta abs={stats.returnAbs} pct={stats.returnPct} fmt={fmtEur} />
                 </div>
               </section>
 
               <section className="tile">
-                <IonSegment value={range} onIonChange={(e) => setRange(e.detail.value as Range)} aria-label="Zeitraum">
-                  {(['1M', '6M', '1J', 'MAX'] as Range[]).map((r) => (
+                <IonSegment value={range} onIonChange={(e) => setRange(e.detail.value as Range)} aria-label={tr('Zeitraum', 'Period')}>
+                  {(['1M', '6M', '1Y', 'MAX'] as Range[]).map((r) => (
                     <IonSegmentButton key={r} value={r}>
-                      <IonLabel>{r === 'MAX' ? 'Max' : r}</IonLabel>
+                      <IonLabel>{r === 'MAX' ? 'Max' : r === '1Y' ? tr('1J', '1Y') : r}</IonLabel>
                     </IonSegmentButton>
                   ))}
                 </IonSegment>
-                <Chart days={chart.days} values={chart.values} label={asset?.name ?? 'Depotwert'} />
+                <Chart days={chart.days} values={chart.values} label={asset?.name ?? tr('Depotwert', 'Portfolio value')} />
               </section>
             </div>
 
             <div className="split-side">
-              <Section title="Anlagen" />
+              <Section title={tr('Anlagen', 'Holdings')} />
               <IonList inset>
                 {view.assets.map((a) => (
                   <IonItem key={a.ticker} button detail={false} onClick={() => setTicker(ticker === a.ticker ? null : a.ticker)}>
@@ -150,7 +163,7 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
                     <IonLabel className="ion-text-wrap">
                       <h3>{a.name}</h3>
                       <p>
-                        {fmtShares(a.shares)} Anteile · {fmtEur(a.price)}
+                        {fmtShares(a.shares)} {tr('Anteile', 'shares')} · {fmtEur(a.price)}
                       </p>
                       <div className="bar" aria-hidden>
                         <div style={{ width: `${view.value > 0 ? (a.value / view.value) * 100 : 0}%` }} />
@@ -164,7 +177,7 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
                 ))}
               </IonList>
 
-              <Section title="Letzte Käufe" />
+              <Section title={tr('Letzte Käufe', 'Recent purchases')} />
               <IonList inset>
                 {view.txns
                   .slice(-10)
@@ -174,7 +187,7 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
                       <IonLabel className="ion-text-wrap">
                         <h3>{view.assets.find((a) => a.ticker === t.ticker)?.name ?? t.ticker}</h3>
                         <p>
-                          {fmtDay(t.day)} · {fmtShares(t.shares)} zu {fmtEur(t.price)}
+                          {fmtDay(t.day)} · {fmtShares(t.shares)} {tr('zu', 'at')} {fmtEur(t.price)}
                         </p>
                       </IonLabel>
                       <IonNote slot="end" color="dark">
@@ -187,8 +200,8 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
           </div>
           <IonText color="medium">
             <p className="footnote">
-              Kurse: {demo ? 'erfundene Beispielkurse' : state.provider.id === 'eodhd' ? 'EODHD' : 'Yahoo Finance'}, ohne Gewähr. Keine
-              Anlageberatung.
+              {tr('Kurse', 'Prices')}: {demo ? tr('erfundene Beispielkurse', 'made-up sample prices') : state.provider.id === 'eodhd' ? 'EODHD' : 'Yahoo Finance'}
+              {tr(', ohne Gewähr. Keine Anlageberatung.', ', without guarantee. Not investment advice.')}
             </p>
           </IonText>
         </>

@@ -5,6 +5,7 @@ import { SHARE_URL, shareLink } from '../src/config';
 import { dayFromISO, dayInTimezone, isoFromDay } from '../src/core/dates';
 import { buildTransactionsFor, computeDepot, requiredSymbols } from '../src/core/engine';
 import type { Depot, Plan, Series } from '../src/core/types';
+import { setLang } from '../src/i18n';
 import { parseChart, rankQuotes, YahooProvider } from '../src/core/yahoo';
 
 const depot: Depot = {
@@ -58,6 +59,15 @@ describe('codec', () => {
     await expect(decodeShare(dupPlans)).rejects.toThrow(/Sparplan/);
     const future = 'j1.' + Buffer.from(JSON.stringify([2])).toString('base64url');
     await expect(decodeShare(future)).rejects.toThrow(/neueren App-Version/);
+  });
+
+  it('reports errors in English on English devices', async () => {
+    setLang('en');
+    try {
+      await expect(decodeShare('https://example.com')).rejects.toThrow('This is not a CarloFolio code.');
+    } finally {
+      setLang('de');
+    }
   });
 });
 

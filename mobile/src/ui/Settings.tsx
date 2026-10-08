@@ -7,6 +7,7 @@ import { providerFor } from '../services';
 import { usePrices, useStore } from '../state';
 import { Section } from './common';
 import { Page } from './Page';
+import { tr } from '../i18n';
 
 export function Settings() {
   const nav = useNav();
@@ -20,7 +21,7 @@ export function Settings() {
     setError('');
     if (mode === 'parent' && state.pin) {
       if ((await hashPin(pinInput, state.pin.salt)) !== state.pin.hash) {
-        setError('Falsche PIN');
+        setError(tr('Falsche PIN', 'Wrong PIN'));
         return;
       }
     }
@@ -37,17 +38,17 @@ export function Settings() {
   };
 
   return (
-    <Page title="Einstellungen" narrow>
-      <Section title="Modus" />
+    <Page title={tr('Einstellungen', 'Settings')} narrow>
+      <Section title={tr('Modus', 'Mode')} />
       <IonList inset>
         <IonItem>
-          <IonLabel>Aktuell</IonLabel>
-          <IonNote slot="end">{parent ? 'Eltern' : 'Großeltern'}</IonNote>
+          <IonLabel>{tr('Aktuell', 'Current')}</IonLabel>
+          <IonNote slot="end">{parent ? tr('Eltern', 'Parents') : tr('Großeltern', 'Grandparents')}</IonNote>
         </IonItem>
         {!parent && state.pin && (
           <IonItem>
             <IonInput
-              label="PIN für den Eltern-Modus"
+              label={tr('PIN für den Eltern-Modus', 'PIN for parent mode')}
               labelPlacement="stacked"
               type="password"
               inputmode="numeric"
@@ -57,11 +58,18 @@ export function Settings() {
           </IonItem>
         )}
         <IonItem button detail={false} onClick={() => switchMode(parent ? 'viewer' : 'parent')}>
-          <IonLabel color="primary">{parent ? 'Zum Großeltern-Modus wechseln' : 'Zum Eltern-Modus wechseln'}</IonLabel>
+          <IonLabel color="primary">{parent ? tr('Zum Großeltern-Modus wechseln', 'Switch to grandparent mode') : tr('Zum Eltern-Modus wechseln', 'Switch to parent mode')}</IonLabel>
         </IonItem>
       </IonList>
       <p className="list-footer">
-        {error ? <span className="error">{error}</span> : 'Im Eltern-Modus werden Depots angelegt, bearbeitet und geteilt. Der Großeltern-Modus zeigt nur an.'}
+        {error ? (
+          <span className="error">{error}</span>
+        ) : (
+          tr(
+            'Im Eltern-Modus werden Depots angelegt, bearbeitet und geteilt. Der Großeltern-Modus zeigt nur an.',
+            'Parent mode creates, edits and shares portfolios. Grandparent mode only displays them.',
+          )
+        )}
       </p>
 
       {parent && (
@@ -70,25 +78,30 @@ export function Settings() {
           <IonList inset>
             {state.pin ? (
               <IonItem button detail={false} onClick={() => update((s) => ({ ...s, pin: null }))}>
-                <IonLabel color="danger">PIN entfernen</IonLabel>
+                <IonLabel color="danger">{tr('PIN entfernen', 'Remove PIN')}</IonLabel>
               </IonItem>
             ) : (
               <IonItem>
                 <IonInput
-                  aria-label="Neue PIN"
+                  aria-label={tr('Neue PIN', 'New PIN')}
                   type="password"
                   inputmode="numeric"
-                  placeholder="4–8 Ziffern"
+                  placeholder={tr('4–8 Ziffern', '4–8 digits')}
                   value={newPin}
                   onIonInput={(e) => setNewPin(String(e.detail.value ?? '').replace(/\D/g, '').slice(0, 8))}
                 />
                 <IonButton slot="end" fill="clear" disabled={newPin.length < 4} onClick={savePin}>
-                  Setzen
+                  {tr('Setzen', 'Set')}
                 </IonButton>
               </IonItem>
             )}
           </IonList>
-          <p className="list-footer">Schützt den Eltern-Modus vor versehentlichem Bearbeiten, z. B. wenn die Großeltern dieses Gerät nutzen.</p>
+          <p className="list-footer">
+            {tr(
+              'Schützt den Eltern-Modus vor versehentlichem Bearbeiten, z. B. wenn die Großeltern dieses Gerät nutzen.',
+              'Protects parent mode from accidental edits, e.g. when the grandparents use this device.',
+            )}
+          </p>
         </>
       )}
 
@@ -104,17 +117,19 @@ export function Settings() {
               nav.reset({ name: 'home' });
             }}
           >
-            <IonLabel color="primary">Demo beenden</IonLabel>
+            <IonLabel color="primary">{tr('Demo beenden', 'End demo')}</IonLabel>
           </IonItem>
         )}
         <IonItem button detail href={PRIVACY_URL} target="_blank">
-          <IonLabel>Datenschutz</IonLabel>
+          <IonLabel>{tr('Datenschutz', 'Privacy')}</IonLabel>
         </IonItem>
         <IonItem button detail href={REPO_URL} target="_blank">
-          <IonLabel>Quellcode (Open Source)</IonLabel>
+          <IonLabel>{tr('Quellcode (Open Source)', 'Source code (open source)')}</IonLabel>
         </IonItem>
       </IonList>
-      <p className="footnote">CarloFolio · Alle Daten bleiben auf diesem Gerät. Keine Anlageberatung.</p>
+      <p className="footnote">
+        CarloFolio · {tr('Alle Daten bleiben auf diesem Gerät. Keine Anlageberatung.', 'All data stays on this device. Not investment advice.')}
+      </p>
     </Page>
   );
 }
@@ -132,14 +147,14 @@ function DataSource() {
   if (demo) {
     return (
       <>
-        <Section title="Kursdaten" />
+        <Section title={tr('Kursdaten', 'Price data')} />
         <IonList inset>
           <IonItem>
-            <IonLabel>Quelle</IonLabel>
-            <IonNote slot="end">Beispielkurse (Demo)</IonNote>
+            <IonLabel>{tr('Quelle', 'Source')}</IonLabel>
+            <IonNote slot="end">{tr('Beispielkurse (Demo)', 'Sample prices (demo)')}</IonNote>
           </IonItem>
         </IonList>
-        <p className="list-footer">Im Demo-Modus werden erfundene Kurse verwendet, ohne Internet.</p>
+        <p className="list-footer">{tr('Im Demo-Modus werden erfundene Kurse verwendet, ohne Internet.', 'Demo mode uses made-up prices, without internet.')}</p>
       </>
     );
   }
@@ -157,9 +172,9 @@ function DataSource() {
     try {
       // One search request proves the key works before anything depends on it.
       const found = await providerFor({ id: 'eodhd', key: k }).resolve('IE00B4L5Y983');
-      if (!found.length) throw new Error('Testabfrage ohne Ergebnis');
+      if (!found.length) throw new Error(tr('Testabfrage ohne Ergebnis', 'Test query returned nothing'));
       update((s) => ({ ...s, provider: { id: 'eodhd', key: k } }));
-      setStatus({ ok: true, text: 'Schlüssel funktioniert und ist gespeichert.' });
+      setStatus({ ok: true, text: tr('Schlüssel funktioniert und ist gespeichert.', 'Key works and is saved.') });
     } catch (e) {
       setStatus({ ok: false, text: (e as Error).message });
     } finally {
@@ -169,13 +184,13 @@ function DataSource() {
 
   return (
     <>
-      <Section title="Kursdaten" />
+      <Section title={tr('Kursdaten', 'Price data')} />
       <IonList inset>
         {parent ? (
           <IonItem lines="none">
             <IonSegment value={choice} onIonChange={(e) => (e.detail.value === 'yahoo' ? selectYahoo() : setChoice('eodhd'))}>
               <IonSegmentButton value="yahoo">
-                <IonLabel>Yahoo (empfohlen)</IonLabel>
+                <IonLabel>{tr('Yahoo (empfohlen)', 'Yahoo (recommended)')}</IonLabel>
               </IonSegmentButton>
               <IonSegmentButton value="eodhd">
                 <IonLabel>EODHD</IonLabel>
@@ -184,28 +199,28 @@ function DataSource() {
           </IonItem>
         ) : (
           <IonItem>
-            <IonLabel>Quelle</IonLabel>
+            <IonLabel>{tr('Quelle', 'Source')}</IonLabel>
             <IonNote slot="end">{state.provider.id === 'eodhd' ? 'EODHD' : 'Yahoo Finance'}</IonNote>
           </IonItem>
         )}
         {parent && choice === 'eodhd' && (
           <IonItem>
             <IonInput
-              aria-label="API-Schlüssel"
+              aria-label={tr('API-Schlüssel', 'API key')}
               type="password"
               autocomplete="off"
               spellcheck={false}
-              placeholder="API-Schlüssel"
+              placeholder={tr('API-Schlüssel', 'API key')}
               value={key}
               onIonInput={(e) => setKey(String(e.detail.value ?? ''))}
             />
             <IonButton slot="end" fill="clear" disabled={!key.trim() || checking} onClick={saveKey}>
-              {checking ? <IonSpinner name="dots" /> : 'Prüfen'}
+              {checking ? <IonSpinner name="dots" /> : tr('Prüfen', 'Check')}
             </IonButton>
           </IonItem>
         )}
         <IonItem button detail={false} disabled={refreshing} onClick={() => refresh(true)}>
-          <IonLabel color="primary">{refreshing ? 'Lade …' : 'Kurse jetzt aktualisieren'}</IonLabel>
+          <IonLabel color="primary">{refreshing ? tr('Lade …', 'Loading …') : tr('Kurse jetzt aktualisieren', 'Update prices now')}</IonLabel>
         </IonItem>
       </IonList>
       <div className="list-footer">
@@ -213,33 +228,44 @@ function DataSource() {
         {choice === 'yahoo' ? (
           <>
             <p>
-              <strong>Yahoo Finance ist die empfohlene Datenquelle:</strong> kostenlos, ohne Konto und ohne Schlüssel. Es gibt nichts
-              einzurichten.
+              <strong>{tr('Yahoo Finance ist die empfohlene Datenquelle:', 'Yahoo Finance is the recommended data source:')}</strong>{' '}
+              {tr('kostenlos, ohne Konto und ohne Schlüssel. Es gibt nichts einzurichten.', 'free, no account and no key. Nothing to set up.')}
             </p>
             <ul>
-              <li>Die App lädt einmal am Tag beim Öffnen die Schlusskurse, direkt von diesem Gerät.</li>
-              <li>Yahoo bietet dafür keine offizielle Schnittstelle. Ändert Yahoo etwas, behebt das ein App-Update.</li>
-              <li>Nur für den Fall, dass Yahoo dauerhaft ausfällt, gibt es EODHD mit eigenem API-Schlüssel.</li>
+              <li>{tr('Die App lädt einmal am Tag beim Öffnen die Schlusskurse, direkt von diesem Gerät.', 'Once a day, on opening, the app loads closing prices directly from this device.')}</li>
+              <li>{tr('Yahoo bietet dafür keine offizielle Schnittstelle. Ändert Yahoo etwas, behebt das ein App-Update.', 'Yahoo has no official interface for this. If Yahoo changes something, an app update fixes it.')}</li>
+              <li>{tr('Nur für den Fall, dass Yahoo dauerhaft ausfällt, gibt es EODHD mit eigenem API-Schlüssel.', 'Only in case Yahoo fails for good, there is EODHD with your own API key.')}</li>
             </ul>
           </>
         ) : (
           <>
             <p>
-              <strong>EODHD</strong> ist ein kostenpflichtiger Kursanbieter. Nur sinnvoll, wenn Yahoo nicht funktioniert.
+              <strong>EODHD</strong>{' '}
+              {tr('ist ein kostenpflichtiger Kursanbieter. Nur sinnvoll, wenn Yahoo nicht funktioniert.', 'is a paid price provider. Only useful if Yahoo does not work.')}
             </p>
             <ol>
               <li>
-                Auf{' '}
+                {tr('Auf', 'Sign up at')}{' '}
                 <a href="https://eodhd.com" target="_blank" rel="noreferrer">
                   eodhd.com
-                </a>{' '}
-                registrieren.
+                </a>
+                {tr(' registrieren.', '.')}
               </li>
-              <li>Einen Tarif mit europäischen Börsen und voller Historie wählen (der kostenlose Tarif reicht nicht: nur 1 Jahr Historie, 20 Abrufe pro Tag).</li>
-              <li>Den API-Schlüssel aus dem Kundenbereich kopieren, oben einfügen und prüfen.</li>
-              <li>Beim Teilen eines Depots wird der Schlüssel mitgegeben; die Großeltern müssen dann nichts einrichten.</li>
+              <li>
+                {tr(
+                  'Einen Tarif mit europäischen Börsen und voller Historie wählen (der kostenlose Tarif reicht nicht: nur 1 Jahr Historie, 20 Abrufe pro Tag).',
+                  'Choose a plan with European exchanges and full history (the free plan is not enough: only 1 year of history, 20 requests per day).',
+                )}
+              </li>
+              <li>{tr('Den API-Schlüssel aus dem Kundenbereich kopieren, oben einfügen und prüfen.', 'Copy the API key from your account, paste it above and check it.')}</li>
+              <li>
+                {tr(
+                  'Beim Teilen eines Depots wird der Schlüssel mitgegeben; die Großeltern müssen dann nichts einrichten.',
+                  'When you share a portfolio, the key goes along; the grandparents then need to set up nothing.',
+                )}
+              </li>
             </ol>
-            <p>Experimentell: noch nicht mit einem echten EODHD-Schlüssel getestet.</p>
+            <p>{tr('Experimentell: noch nicht mit einem echten EODHD-Schlüssel getestet.', 'Experimental: not yet tested with a real EODHD key.')}</p>
           </>
         )}
       </div>

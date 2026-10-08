@@ -7,6 +7,7 @@
 import { dayFromISO, isoFromDay } from './dates';
 import { type Listing, type PriceProvider, ProviderError } from './provider';
 import type { Series } from './types';
+import { tr } from '../i18n';
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -56,24 +57,24 @@ export class EodhdProvider implements PriceProvider {
     } catch (e) {
       // The key is in the URL; some HTTP stacks echo the URL in their error text.
       const detail = String((e as Error)?.message ?? '').replaceAll(this.key, '***').replaceAll(encodeURIComponent(this.key), '***');
-      throw new ProviderError(`Keine Verbindung zu EODHD (${detail})`, 'network');
+      throw new ProviderError(`${tr('Keine Verbindung zu EODHD', 'No connection to EODHD')} (${detail})`, 'network');
     }
-    if (res.status === 401 || res.status === 403) throw new ProviderError('EODHD: API-Schlüssel ungültig', 'auth');
-    if (res.status === 402) throw new ProviderError('EODHD: Tageslimit des API-Schlüssels erreicht', 'quota');
-    if (res.status === 429) throw new ProviderError('EODHD: zu viele Anfragen, bitte später erneut versuchen', 'rate_limited');
-    if (res.status === 404) throw new ProviderError('EODHD: Wertpapier nicht gefunden', 'not_found');
+    if (res.status === 401 || res.status === 403) throw new ProviderError(tr('EODHD: API-Schlüssel ungültig', 'EODHD: invalid API key'), 'auth');
+    if (res.status === 402) throw new ProviderError(tr('EODHD: Tageslimit des API-Schlüssels erreicht', 'EODHD: daily limit of the API key reached'), 'quota');
+    if (res.status === 429) throw new ProviderError(tr('EODHD: zu viele Anfragen, bitte später erneut versuchen', 'EODHD: too many requests, please try again later'), 'rate_limited');
+    if (res.status === 404) throw new ProviderError(tr('EODHD: Wertpapier nicht gefunden', 'EODHD: security not found'), 'not_found');
     if (!res.ok) throw new ProviderError(`EODHD: HTTP ${res.status}`, 'bad_response');
     try {
       return await res.json();
     } catch {
-      throw new ProviderError('EODHD: ungültige Antwort', 'bad_response');
+      throw new ProviderError(tr('EODHD: ungültige Antwort', 'EODHD: invalid response'), 'bad_response');
     }
   }
 
   async history(symbol: string, fromDay: number): Promise<Series> {
     const now = this.now();
     const rows = await this.getJson(`/eod/${encodeURIComponent(toEodSymbol(symbol))}`, `&period=d&order=a&from=${isoFromDay(fromDay)}`);
-    if (!Array.isArray(rows)) throw new ProviderError('EODHD: ungültige Antwort', 'bad_response');
+    if (!Array.isArray(rows)) throw new ProviderError(tr('EODHD: ungültige Antwort', 'EODHD: invalid response'), 'bad_response');
     const invert = fxBase(symbol) !== null;
     const days: number[] = [];
     const closes: number[] = [];

@@ -11,6 +11,7 @@ import { usePrices, useStore } from '../state';
 import { Delta } from './common';
 import { DepotView } from './DepotView';
 import { Page } from './Page';
+import { tr } from '../i18n';
 
 export function Home() {
   const { state } = useStore();
@@ -40,21 +41,23 @@ function DepotList() {
 
   return (
     <Page
-      title={parent ? 'Familien-Depots' : 'Depots'}
+      title={parent ? tr('Familien-Depots', 'Family portfolios') : tr('Depots', 'Portfolios')}
       back={false}
       onRefresh={() => refresh(true)}
       actions={
-        <IonButton onClick={() => nav.push({ name: 'settings' })} aria-label="Einstellungen">
+        <IonButton onClick={() => nav.push({ name: 'settings' })} aria-label={tr('Einstellungen', 'Settings')}>
           <IonIcon slot="icon-only" icon={settingsOutline} />
         </IonButton>
       }
     >
-      {state.depots.length > 1 && <p className="caption">Zusammen {fmtEur(total)}</p>}
+      {state.depots.length > 1 && <p className="caption">{tr('Zusammen', 'Total')} {fmtEur(total)}</p>}
       <IonList inset>
         {state.depots.length === 0 && (
           <IonItem lines="none">
             <IonLabel className="ion-text-wrap" color="medium">
-              {parent ? 'Lege ein Depot für ein Großelternpaar an.' : 'Noch kein Depot vorhanden. Scanne den QR-Code, den du bekommen hast.'}
+              {parent
+                ? tr('Lege ein Depot für ein Großelternpaar an.', 'Create a portfolio for a pair of grandparents.')
+                : tr('Noch kein Depot vorhanden. Scanne den QR-Code, den du bekommen hast.', 'No portfolio yet. Scan the QR code you received.')}
             </IonLabel>
           </IonItem>
         )}
@@ -63,9 +66,9 @@ function DepotList() {
           return (
             <IonItem key={d.id} button detail onClick={() => nav.push({ name: 'depot', id: d.id })}>
               <IonLabel className="ion-text-wrap">
-                <h2>{d.name || 'Unbenanntes Depot'}</h2>
+                <h2>{d.name || tr('Unbenanntes Depot', 'Untitled portfolio')}</h2>
                 <p>
-                  {d.plans.length} {d.plans.length === 1 ? 'Sparplan' : 'Sparpläne'}
+                  {d.plans.length} {d.plans.length === 1 ? tr('Sparplan', 'savings plan') : tr('Sparpläne', 'savings plans')}
                   {d.children.length > 0 && ` · ${d.children.map((c) => c.name).join(', ')}`}
                 </p>
               </IonLabel>
@@ -81,12 +84,12 @@ function DepotList() {
         {parent && (
           <IonItem button detail={false} onClick={addDepot}>
             <IonIcon slot="start" icon={addCircleOutline} color="primary" />
-            <IonLabel color="primary">Neues Depot</IonLabel>
+            <IonLabel color="primary">{tr('Neues Depot', 'New portfolio')}</IonLabel>
           </IonItem>
         )}
         <IonItem button detail={false} onClick={() => nav.push({ name: 'scan' })}>
           <IonIcon slot="start" icon={scanOutline} color="primary" />
-          <IonLabel color="primary">QR-Code scannen</IonLabel>
+          <IonLabel color="primary">{tr('QR-Code scannen', 'Scan QR code')}</IonLabel>
         </IonItem>
       </IonList>
     </Page>

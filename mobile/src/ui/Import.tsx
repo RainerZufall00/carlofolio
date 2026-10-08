@@ -7,6 +7,7 @@ import { useNav } from '../nav';
 import { useStore } from '../state';
 import { Section } from './common';
 import { Page } from './Page';
+import { tr } from '../i18n';
 
 export function Import({ code }: { code: string }) {
   const nav = useNav();
@@ -44,20 +45,25 @@ export function Import({ code }: { code: string }) {
   };
 
   return (
-    <Page title="Depot übernehmen" narrow>
+    <Page title={tr('Depot übernehmen', 'Add portfolio')} narrow>
       {error && (
         <>
           <div className="notice error-notice">{error}</div>
           <div className="page-actions">
             <IonButton expand="block" fill="outline" onClick={() => nav.replace({ name: 'scan' })}>
-              Erneut versuchen
+              {tr('Erneut versuchen', 'Try again')}
             </IonButton>
           </div>
         </>
       )}
       {depot && demo && (
         <>
-          <div className="notice">Im Demo-Modus können keine echten Depots übernommen werden. Danach den Code erneut scannen oder den Link erneut öffnen.</div>
+          <div className="notice">
+            {tr(
+              'Im Demo-Modus können keine echten Depots übernommen werden. Danach den Code erneut scannen oder den Link erneut öffnen.',
+              'Real portfolios cannot be added in demo mode. End the demo, then scan the code or open the link again.',
+            )}
+          </div>
           <div className="page-actions">
             <IonButton
               expand="block"
@@ -66,14 +72,14 @@ export function Import({ code }: { code: string }) {
                 nav.reset({ name: 'home' });
               }}
             >
-              Demo beenden
+              {tr('Demo beenden', 'End demo')}
             </IonButton>
           </div>
         </>
       )}
       {depot && !demo && (
         <>
-          <Section title={depot.name || 'Depot'} />
+          <Section title={depot.name || tr('Depot', 'Portfolio')} />
           <IonList inset>
             {depot.plans.map((p) => (
               <IonItem key={p.id}>
@@ -84,12 +90,17 @@ export function Import({ code }: { code: string }) {
               </IonItem>
             ))}
           </IonList>
-          {depot.children.length > 0 && <p className="list-footer">Für {depot.children.map((c) => c.name).join(', ')}</p>}
+          {depot.children.length > 0 && <p className="list-footer">
+              {tr('Für', 'For')} {depot.children.map((c) => c.name).join(', ')}
+            </p>}
           {existing && (
             <div className="notice">
               {existing.updatedAt > depot.updatedAt
-                ? `Achtung: Dieser Code (${fmtTime(depot.updatedAt)}) ist älter als das gespeicherte Depot (${fmtTime(existing.updatedAt)}).`
-                : 'Das vorhandene Depot wird durch diesen Stand ersetzt.'}
+                ? tr(
+                    `Achtung: Dieser Code (${fmtTime(depot.updatedAt)}) ist älter als das gespeicherte Depot (${fmtTime(existing.updatedAt)}).`,
+                    `Note: this code (${fmtTime(depot.updatedAt)}) is older than the saved portfolio (${fmtTime(existing.updatedAt)}).`,
+                  )
+                : tr('Das vorhandene Depot wird durch diesen Stand ersetzt.', 'The existing portfolio will be replaced by this version.')}
               {changes.length > 0 ? (
                 <ul className="changes">
                   {changes.map((c) => (
@@ -97,7 +108,7 @@ export function Import({ code }: { code: string }) {
                   ))}
                 </ul>
               ) : (
-                ' An den Sparplänen ändert sich nichts.'
+                tr(' An den Sparplänen ändert sich nichts.', ' The savings plans stay the same.')
               )}
             </div>
           )}
@@ -106,20 +117,26 @@ export function Import({ code }: { code: string }) {
               <IonList inset>
                 <IonItem>
                   <IonToggle checked={takeProvider} onIonChange={(e) => setTakeProvider(e.detail.checked)}>
-                    Datenquelle übernehmen (EODHD)
+                    {tr('Datenquelle übernehmen (EODHD)', 'Use data source (EODHD)')}
                   </IonToggle>
                 </IonItem>
               </IonList>
               <p className="list-footer">
-                Der Code enthält einen API-Schlüssel. Die Kurse werden dann über das EODHD-Konto des Absenders geladen. Kennst du den
-                Absender nicht, ausschalten: Dann bleibt es bei Yahoo Finance.
+                {tr(
+                  'Der Code enthält einen API-Schlüssel. Die Kurse werden dann über das EODHD-Konto des Absenders geladen. Kennst du den Absender nicht, ausschalten: Dann bleibt es bei Yahoo Finance.',
+                  'The code contains an API key. Prices are then loaded through the sender’s EODHD account. If you don’t know the sender, turn this off to keep using Yahoo Finance.',
+                )}
               </p>
             </>
           )}
-          {keepOwnProvider && <div className="notice">Der API-Schlüssel im Code wird ignoriert: Dieses Gerät hat schon einen eigenen.</div>}
+          {keepOwnProvider && (
+            <div className="notice">
+              {tr('Der API-Schlüssel im Code wird ignoriert: Dieses Gerät hat schon einen eigenen.', 'The API key in the code is ignored: this device already has its own.')}
+            </div>
+          )}
           <div className="page-actions">
             <IonButton expand="block" size="large" onClick={accept}>
-              {existing ? 'Depot aktualisieren' : 'Depot übernehmen'}
+              {existing ? tr('Depot aktualisieren', 'Update portfolio') : tr('Depot übernehmen', 'Add portfolio')}
             </IonButton>
           </div>
         </>
@@ -135,12 +152,12 @@ function diffPlans(before: Depot, after: Depot): string[] {
   for (const p of after.plans) {
     const o = old.get(p.id);
     old.delete(p.id);
-    if (!o) out.push(`Neu: ${p.name} (${fmtEur(p.amount)})`);
+    if (!o) out.push(`${tr('Neu', 'New')}: ${p.name} (${fmtEur(p.amount)})`);
     else if (o.amount !== p.amount) out.push(`${p.name}: ${fmtEur(o.amount)} → ${fmtEur(p.amount)}`);
     else if (o.ticker !== p.ticker || o.type !== p.type || o.start !== p.start || o.day !== p.day || o.end !== p.end || o.childId !== p.childId || o.name !== p.name) {
-      out.push(`Geändert: ${p.name}`);
+      out.push(`${tr('Geändert', 'Changed')}: ${p.name}`);
     }
   }
-  for (const o of old.values()) out.push(`Entfernt: ${o.name}`);
+  for (const o of old.values()) out.push(`${tr('Entfernt', 'Removed')}: ${o.name}`);
   return out;
 }

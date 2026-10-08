@@ -45,6 +45,7 @@ mobile/
 │   ├── codec.ts          # Depot <-> QR payload (versioned, validated)
 │   └── storage.ts        # Preferences (state) + Filesystem cache dir (prices)
 ├── src/state.tsx         # app state (debounced persistence), navigation stack, price refresh
+├── src/i18n.ts           # language (de/en from the device), tr(de, en), number/date locale
 ├── src/ui/               # screens
 ├── tests/                # vitest; parity.test.ts vs legacy Python output
 ├── tools/export_legacy.py
@@ -112,6 +113,9 @@ still uses Yahoo. `PRIVACY.md` (repo root) is the privacy policy linked from the
   every screen uses `ui/Page.tsx` (nav bar, large title, refresher, demo notice). `src/styles.css`
   only holds the brand color and custom pieces (value tile, chart, QR, notices, tablet split).
 - Navigation: `src/nav.ts` maps screens to routes (`useNav().push/replace/back/reset`).
-- UI text is German. Grandparent-facing screens: large type, 44px+ touch targets,
+- UI text is German and English: `tr('Deutsch', 'English')` from `src/i18n.ts`, next to where it is
+  used (also in `src/core` error messages). The language follows the device (German devices get
+  German, all others English); numbers and dates use `locale` from the same module. Tests pin German
+  (`tests/setup.ts`). Grandparent-facing screens: large type, 44px+ touch targets,
   gain/loss always with an arrow, not color alone.
 - `npm test`, `npm run typecheck`, `npm run build` must pass.

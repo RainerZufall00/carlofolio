@@ -10,8 +10,10 @@ import '@ionic/react/css/structure.css';
 import '@ionic/react/css/typography.css';
 import '@ionic/react/css/palettes/dark.system.css';
 import './styles.css';
+import { lang, tr } from './i18n';
 
-setupIonicReact({ backButtonText: 'Zurück' });
+document.documentElement.lang = lang;
+setupIonicReact({ backButtonText: tr('Zurück', 'Back') });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

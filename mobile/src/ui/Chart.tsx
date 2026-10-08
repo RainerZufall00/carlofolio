@@ -4,6 +4,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { fmtDay, fmtEur, fmtEur0, fmtMonth } from '../format';
+import { tr } from '../i18n';
 
 interface Props {
   days: ArrayLike<number>;
@@ -87,7 +88,7 @@ export function Chart({ days, values, label }: Props) {
       onPointerLeave={() => setHover(null)}
       onPointerCancel={() => setHover(null)}
       role="img"
-      aria-label={n ? `${label}: ${fmtEur(last)} am ${fmtDay(days[n - 1])}` : `${label}: keine Daten`}
+      aria-label={n ? `${label}: ${fmtEur(last)}, ${fmtDay(days[n - 1])}` : `${label}: ${tr('keine Daten', 'no data')}`}
     >
       {geo && (
         <svg width={width} height={height}>
@@ -123,7 +124,7 @@ export function Chart({ days, values, label }: Props) {
           <div className="chart-tip-value">{fmtEur(values[hover])}</div>
         </div>
       )}
-      {!n && <div className="chart-empty">Noch keine Kursdaten</div>}
+      {!n && <div className="chart-empty">{tr('Noch keine Kursdaten', 'No price data yet')}</div>}
     </div>
   );
 }

@@ -25,3 +25,6 @@ dist/
 .vscode/
 .idea/
 *.log
+
+# --- App Store: rendered screenshots (python3 mobile/store/render.py) ---
+mobile/store/screenshots/

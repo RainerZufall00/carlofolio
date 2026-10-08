@@ -28,5 +28,5 @@ export default defineConfig({
       '/eod': { target: 'https://eodhd.com', changeOrigin: true, rewrite: (path: string) => path.replace(/^\/eod/, '') },
     },
   },
-  test: { environment: 'node' },
+  test: { environment: 'node', setupFiles: ['tests/setup.ts'] },
 });
