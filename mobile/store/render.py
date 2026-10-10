@@ -4,6 +4,7 @@ frame with headline, on the brand background, in German and English.
 
 Output: screenshots/<locale>/<size>/NN_name.png in the sizes App Store Connect accepts:
 iPhone 6.9" 1320x2868, iPhone 6.3" 1206x2622 (scaled from 6.9"), iPad 13" 2064x2752.
+Plus the product page header (21:9, 3840x1646) and the search result image (3:2, 3840x2560).
 
 Needs a Chromium-based browser for the HTML -> PNG step: Google Chrome, or Playwright's
 headless shell (`npx playwright install chromium`). Override with CHROME=/path/to/binary.
@@ -80,6 +81,20 @@ SLIDES = {
     }),
 }
 
+# Product page header (21:9) and search result (3:2) images, new in App Store Connect since
+# October 2026. lang -> texts; the devices show the same captures as the screenshots.
+PROMO = {
+    'de': dict(
+        header=('Das Depot der Enkel.<br>Einfach im Blick.', 'Für Großeltern gemacht. Ohne Konto, ohne Server.'),
+        search=('Für Oma &amp; Opa:<br>das Depot der Enkel.', 'Wert, Verlauf und Käufe – groß und klar.'),
+    ),
+    'en': dict(
+        header=('Grandkids’ savings,<br>at a glance.', 'Made for grandparents. No account, no server.'),
+        search=('For grandparents:<br>the grandkids’ savings.', 'Value, history and purchases – big and clear.'),
+    ),
+}
+PROMO_SIZES = {'header': (3840, 1646, 'Header-21x9'), 'search': (3840, 2560, 'Search-3x2')}
+
 DEVICES = {
     # canvas, device screen width on the canvas, bezel, screen corner radius, headline/subline size;
     # `also`: further sizes scaled from this one (same aspect ratio within 0.1 %)
@@ -140,6 +155,58 @@ p{{font-size:{d['sub']}px;line-height:1.3;font-weight:500;color:{t['sub']};margi
 </body></html>'''
 
 
+def frame(img, screen, bezel, radius, island, style=''):
+    """A device frame around one capture; `screen` = width of the screen on the canvas."""
+    k = screen / 1320
+    isl = (f'<div class="island" style="width:{375*k:.0f}px;height:{110*k:.0f}px;top:{34*k + bezel:.0f}px;'
+           f'border-radius:{55*k:.0f}px"></div>' if island else '')
+    return (f'<div class="dev" style="padding:{bezel}px;border-radius:{radius + bezel}px;{style}">'
+            f'<img src="file://{html.escape(img)}" style="width:{screen}px;border-radius:{radius}px">{isl}</div>')
+
+
+def promo_page(kind, lang):
+    W, H, _ = PROMO_SIZES[kind]
+    h1, sub = PROMO[lang][kind]
+    t = THEMES['blue']
+    src = lambda name: os.path.join(SRC, lang, name + '.png')
+    if kind == 'header':
+        # Text left, iPad + iPhone right, both bleeding off the bottom edge.
+        devices = (
+            frame(src('t_depot'), 1080, 30, 36, False, 'left:2420px;top:250px')
+            + frame(src('p_depot_all'), 560, 18, 78, True, 'left:2040px;top:430px')
+        )
+        text = (f'<div class="txt" style="left:300px;top:0;bottom:0;width:1700px;justify-content:center">'
+                f'<h1 style="font-size:168px">{h1}</h1><p style="font-size:76px">{sub}</p></div>')
+    else:
+        # Headline on top, three phones below, bleeding off the bottom edge.
+        w = 900
+        devices = (
+            frame(src('p_share'), w, 26, 124, True, f'left:{W/2 - w*1.62:.0f}px;top:1080px;transform:rotate(-4deg)')
+            + frame(src('p_viewer_dark_ben'), w, 26, 124, True, f'left:{W/2 + w*0.62:.0f}px;top:1080px;transform:rotate(4deg)')
+            + frame(src('p_depot_all'), w, 26, 124, True, f'left:{W/2 - w/2 - 26:.0f}px;top:900px;z-index:2')
+        )
+        text = (f'<div class="txt" style="left:0;right:0;top:170px;align-items:center;text-align:center">'
+                f'<h1 style="font-size:180px">{h1}</h1><p style="font-size:84px">{sub}</p></div>')
+    pts = [(-.05, .9), (.2, .78), (.38, .84), (.62, .6), (.78, .68), (1.05, .35)]
+    path = 'M' + ' L'.join(f'{x*W:.0f} {y*H:.0f}' for x, y in pts)
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+*{{margin:0;padding:0;box-sizing:border-box}}
+html,body{{width:{W}px;height:{H}px;overflow:hidden}}
+body{{background:{t['bg']};font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased;position:relative}}
+.glow{{position:absolute;left:30%;top:-{H*.3:.0f}px;width:{W*.9:.0f}px;height:{H:.0f}px;background:radial-gradient(closest-side,{t['glow']},transparent)}}
+svg{{position:absolute;inset:0}}
+.txt{{position:absolute;display:flex;flex-direction:column;color:{t['text']}}}
+h1{{line-height:1.05;font-weight:800;letter-spacing:-.025em}}
+p{{margin-top:.55em;line-height:1.3;font-weight:500;color:{t['sub']}}}
+.dev{{position:absolute;background:#0a0a0d;box-shadow:0 0 0 5px #3a3d46,0 40px 120px rgba(3,10,40,.5)}}
+.dev img{{display:block}}
+.island{{position:absolute;left:50%;transform:translateX(-50%);background:#000}}
+</style></head><body><div class="glow"></div>
+<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}"><path d="{path}" fill="none" stroke="{t['line']}" stroke-opacity="{t['line_op']}"
+ stroke-width="{H*.07:.0f}" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{devices}{text}</body></html>"""
+
+
 def chrome():
     if os.environ.get('CHROME'):
         return os.environ['CHROME']
@@ -169,6 +236,11 @@ def render(lang):
                     small = os.path.join(OUT, store_locale, folder, slide[0] + '.png')
                     subprocess.run(['sips', '-z', str(h), str(w), png, '--out', small], check=True, capture_output=True)
                     print(small)
+    for kind, (w, h, folder) in PROMO_SIZES.items():
+        out = os.path.join(OUT, store_locale, folder)
+        os.makedirs(out, exist_ok=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            shoot(exe, dict(w=w, h=h), promo_page(kind, lang), os.path.join(tmp, kind + '.html'), os.path.join(out, kind + '.png'))
 
 
 def shoot(exe, d, page_html, f, png):

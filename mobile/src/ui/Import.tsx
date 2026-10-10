@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { decodeShare, type Shared } from '../core/codec';
 import type { Depot } from '../core/types';
-import { describePlan, fmtEur, fmtTime } from '../format';
+import { baseOf } from '../core/engine';
+import { currencyName } from '../currency';
+import { describePlan, fmtMoney, fmtTime } from '../format';
 import { IonButton, IonItem, IonLabel, IonList, IonToggle } from '@ionic/react';
 import { useNav } from '../nav';
 import { useStore } from '../state';
@@ -85,7 +87,7 @@ export function Import({ code }: { code: string }) {
               <IonItem key={p.id}>
                 <IonLabel className="ion-text-wrap">
                   <h3>{p.name}</h3>
-                  <p>{describePlan(p)}</p>
+                  <p>{describePlan(p, baseOf(depot))}</p>
                 </IonLabel>
               </IonItem>
             ))}
@@ -148,12 +150,14 @@ export function Import({ code }: { code: string }) {
 /** What an update changes, one line per affected plan (shown before replacing a stored depot). */
 function diffPlans(before: Depot, after: Depot): string[] {
   const out: string[] = [];
+  const cur = baseOf(after);
+  if (baseOf(before) !== cur) out.push(`${tr('Währung', 'Currency')}: ${currencyName(baseOf(before))} → ${currencyName(cur)}`);
   const old = new Map(before.plans.map((p) => [p.id, p]));
   for (const p of after.plans) {
     const o = old.get(p.id);
     old.delete(p.id);
-    if (!o) out.push(`${tr('Neu', 'New')}: ${p.name} (${fmtEur(p.amount)})`);
-    else if (o.amount !== p.amount) out.push(`${p.name}: ${fmtEur(o.amount)} → ${fmtEur(p.amount)}`);
+    if (!o) out.push(`${tr('Neu', 'New')}: ${p.name} (${fmtMoney(p.amount, cur)})`);
+    else if (o.amount !== p.amount) out.push(`${p.name}: ${fmtMoney(o.amount, baseOf(before))} → ${fmtMoney(p.amount, cur)}`);
     else if (o.ticker !== p.ticker || o.type !== p.type || o.start !== p.start || o.day !== p.day || o.end !== p.end || o.childId !== p.childId || o.name !== p.name) {
       out.push(`${tr('Geändert', 'Changed')}: ${p.name}`);
     }

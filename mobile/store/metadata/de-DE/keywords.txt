@@ -1,1 +1,1 @@
-Oma,Opa,Kinderdepot,Juniordepot,Sparplan,Kinder,Familie,Börse,MSCI World,Geldanlage,Vermögen,Fonds
+Oma,Opa,Kinderdepot,Juniordepot,Sparplan,Kinder,Familie,Börse,Geldanlage,Vermögen,Fonds,Indexfonds

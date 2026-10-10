@@ -24,7 +24,9 @@ import { DEMO_ISINS } from '../core/demo';
 import { isIsin, type Listing } from '../core/provider';
 import { newId } from '../core/storage';
 import type { Depot, Plan, PlanType } from '../core/types';
-import { fmtEur, fmtNum } from '../format';
+import { baseOf } from '../core/engine';
+import { currencySymbol } from '../currency';
+import { fmtMoney, fmtNum } from '../format';
 import { services } from '../services';
 import { useNav } from '../nav';
 import { useStore } from '../state';
@@ -39,6 +41,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
   const nav = useNav();
   const [alert] = useIonAlert();
   const { saveDepot, demo } = useStore();
+  const currency = baseOf(depot);
 
   const [query, setQuery] = useState(plan?.isin || plan?.ticker || '');
   const [listings, setListings] = useState<Listing[]>([]);
@@ -60,7 +63,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
     setSearching(true);
     setSearchError('');
     try {
-      const found = await services.provider.resolve(query);
+      const found = await services.provider.resolve(query, currency);
       setListings(found);
       if (found.length) pick(found[0]);
       else setSearchError(tr('Nichts gefunden. Bitte ISIN oder Börsenkürzel prüfen.', 'Nothing found. Please check the ISIN or ticker.'));
@@ -189,8 +192,8 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
           <span className="error">{searchError}</span>
         ) : !listing ? (
           demo ? `Demo: ${DEMO_ISINS.join(', ')}` : tr('Zuerst das Wertpapier über die ISIN suchen.', 'First look up the security by its ISIN.')
-        ) : listing.currency !== 'EUR' ? (
-          tr('Kurse in Fremdwährung werden in Euro umgerechnet.', 'Prices in other currencies are converted to euros.')
+        ) : (listing.currency === 'GBp' ? 'GBP' : listing.currency) !== currency ? (
+          tr(`Kurse in ${listing.currency} werden in ${currency} umgerechnet.`, `Prices in ${listing.currency} are converted to ${currency}.`)
         ) : null}
       </p>
 
@@ -206,7 +209,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
       <IonList inset>
         <IonItem>
           <IonInput
-            label={type === 'recurring' ? tr('Betrag pro Monat (€)', 'Amount per month (€)') : tr('Betrag (€)', 'Amount (€)')}
+            label={`${type === 'recurring' ? tr('Betrag pro Monat', 'Amount per month') : tr('Betrag', 'Amount')} (${currencySymbol(currency)})`}
             labelPlacement="stacked"
             inputmode="decimal"
             value={amount}
@@ -287,7 +290,7 @@ export function PlanForm({ depot, plan }: { depot: Depot; plan: Plan | null }) {
         <IonButton expand="block" disabled={!valid} onClick={save}>
           {plan
             ? tr('Sichern', 'Save')
-            : `${tr('Hinzufügen', 'Add')}${amountNum > 0 ? ` (${fmtEur(amountNum)}${type === 'recurring' ? tr('/Monat', '/month') : ''})` : ''}`}
+            : `${tr('Hinzufügen', 'Add')}${amountNum > 0 ? ` (${fmtMoney(amountNum, currency)}${type === 'recurring' ? tr('/Monat', '/month') : ''})` : ''}`}
         </IonButton>
       </div>
 

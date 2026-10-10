@@ -15,10 +15,11 @@ FÜR DIE GROSSELTERN
 • Nur ansehen, nichts falsch machen: Ändern kann nur die Familie, auf Wunsch mit PIN geschützt
 
 FÜR DIE ELTERN
-• Mehrere Depots, zum Beispiel für beide Großelternpaare, mit Gesamtwert
+• Mehrere Depots, zum Beispiel für beide Großelternpaare
 • Sparplan in einer Minute: ISIN eingeben, Betrag und Ausführungstag wählen
 • Monatliche Sparpläne und Einmalkäufe, mit Start- und optionalem Enddatum
-• Käufe werden automatisch mit den echten Schlusskursen berechnet, inklusive Wechselkurs bei Fremdwährungen
+• Käufe werden automatisch mit den echten Schlusskursen berechnet
+• Jedes Depot in seiner Währung: Euro, Franken, Pfund, Dollar und weitere. Wertpapiere in anderen Währungen werden zum Tageskurs umgerechnet
 
 KEIN KONTO, KEIN SERVER
 CarloFolio braucht keine Anmeldung und hat keinen eigenen Server. Alle Depots bleiben auf dem Gerät. Die App lädt nur Börsenkurse, direkt vom Kursanbieter (standardmäßig Yahoo Finance), automatisch höchstens einmal am Tag. Keine Werbung, kein Tracking, keine Analyse. Der Quellcode ist auf GitHub einsehbar.

@@ -3,13 +3,14 @@
 // pixel width, so a 10-year daily series renders as ~350 points.
 
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { fmtDay, fmtEur, fmtEur0, fmtMonth } from '../format';
+import { fmtDay, fmtMoney, fmtMoney0, fmtMonth } from '../format';
 import { tr } from '../i18n';
 
 interface Props {
   days: ArrayLike<number>;
   values: ArrayLike<number>;
   label: string;
+  currency: string;
 }
 
 const PAD = { top: 12, right: 8, bottom: 22, left: 56 };
@@ -21,7 +22,7 @@ function niceMax(v: number): number {
   return 10 * p;
 }
 
-export function Chart({ days, values, label }: Props) {
+export function Chart({ days, values, label, currency }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
@@ -88,7 +89,7 @@ export function Chart({ days, values, label }: Props) {
       onPointerLeave={() => setHover(null)}
       onPointerCancel={() => setHover(null)}
       role="img"
-      aria-label={n ? `${label}: ${fmtEur(last)}, ${fmtDay(days[n - 1])}` : `${label}: ${tr('keine Daten', 'no data')}`}
+      aria-label={n ? `${label}: ${fmtMoney(last, currency)}, ${fmtDay(days[n - 1])}` : `${label}: ${tr('keine Daten', 'no data')}`}
     >
       {geo && (
         <svg width={width} height={height}>
@@ -96,7 +97,7 @@ export function Chart({ days, values, label }: Props) {
             <g key={t.v}>
               <line className="chart-grid" x1={PAD.left} x2={PAD.left + geo.plotW} y1={t.y} y2={t.y} />
               <text className="chart-axis" x={PAD.left - 6} y={t.y + 4} textAnchor="end">
-                {fmtEur0(t.v)}
+                {fmtMoney0(t.v, currency)}
               </text>
             </g>
           ))}
@@ -121,7 +122,7 @@ export function Chart({ days, values, label }: Props) {
           style={{ left: Math.min(Math.max(geo.x(hover), 70), width - 70), top: 0 }}
         >
           <div className="chart-tip-date">{fmtDay(days[hover])}</div>
-          <div className="chart-tip-value">{fmtEur(values[hover])}</div>
+          <div className="chart-tip-value">{fmtMoney(values[hover], currency)}</div>
         </div>
       )}
       {!n && <div className="chart-empty">{tr('Noch keine Kursdaten', 'No price data yet')}</div>}

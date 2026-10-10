@@ -1,10 +1,26 @@
 // Depot editor (parent mode). Every change is saved immediately.
 
-import { IonButton, IonIcon, IonInput, IonItem, IonItemOption, IonItemOptions, IonItemSliding, IonLabel, IonList, IonNote, useIonAlert } from '@ionic/react';
+import {
+  IonButton,
+  IonIcon,
+  IonInput,
+  IonItem,
+  IonItemOption,
+  IonItemOptions,
+  IonItemSliding,
+  IonLabel,
+  IonList,
+  IonNote,
+  IonSelect,
+  IonSelectOption,
+  useIonAlert,
+} from '@ionic/react';
 import { addCircleOutline, trashOutline } from 'ionicons/icons';
 import { useState } from 'react';
+import { baseOf } from '../core/engine';
 import { newId } from '../core/storage';
 import type { Depot } from '../core/types';
+import { CURRENCIES, currencyName } from '../currency';
 import { describePlan } from '../format';
 import { useNav } from '../nav';
 import { useStore } from '../state';
@@ -65,6 +81,8 @@ export function Editor({ depot }: { depot: Depot }) {
     });
 
   const childOf = (id?: string) => depot.children.find((c) => c.id === id)?.name;
+  const currency = baseOf(depot);
+  const currencies = CURRENCIES.includes(currency) ? CURRENCIES : [currency, ...CURRENCIES];
 
   return (
     <Page title={tr('Bearbeiten', 'Edit')} narrow>
@@ -80,7 +98,28 @@ export function Editor({ depot }: { depot: Depot }) {
             onIonInput={(e) => save({ name: String(e.detail.value ?? '') })}
           />
         </IonItem>
+        <IonItem>
+          <IonSelect
+            label={tr('Währung', 'Currency')}
+            value={currency}
+            interface="action-sheet"
+            cancelText={tr('Abbrechen', 'Cancel')}
+            onIonChange={(e) => save({ currency: String(e.detail.value) })}
+          >
+            {currencies.map((c) => (
+              <IonSelectOption key={c} value={c}>
+                {`${c} · ${currencyName(c)}`}
+              </IonSelectOption>
+            ))}
+          </IonSelect>
+        </IonItem>
       </IonList>
+      <p className="list-footer">
+        {tr(
+          'In dieser Währung wird eingezahlt. Beträge, Werte und Kurse werden darin angezeigt; Wertpapiere in anderen Währungen werden umgerechnet.',
+          'The currency the plans are paid in. Amounts, values and prices are shown in it; securities in other currencies are converted.',
+        )}
+      </p>
 
       <Section title={tr('Kinder', 'Children')} />
       <IonList inset>
@@ -126,7 +165,7 @@ export function Editor({ depot }: { depot: Depot }) {
           <IonItem key={p.id} button detail onClick={() => nav.push({ name: 'plan', depotId: depot.id, planId: p.id })}>
             <IonLabel className="ion-text-wrap">
               <h3>{p.name}</h3>
-              <p>{describePlan(p)}</p>
+              <p>{describePlan(p, currency)}</p>
             </IonLabel>
             {childOf(p.childId) && <IonNote slot="end">{childOf(p.childId)}</IonNote>}
           </IonItem>

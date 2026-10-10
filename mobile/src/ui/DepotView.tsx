@@ -2,9 +2,9 @@ import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonNote, IonSegment, Io
 import { checkmark, createOutline, qrCodeOutline, settingsOutline } from 'ionicons/icons';
 import { useMemo, useState } from 'react';
 import { lowerBound, today } from '../core/dates';
-import { computeDepot } from '../core/engine';
+import { baseOf, computeDepot } from '../core/engine';
 import type { Depot, PortfolioResult } from '../core/types';
-import { fmtDay, fmtEur, fmtShares, fmtTime } from '../format';
+import { fmtDay, fmtMoney, fmtShares, fmtTime } from '../format';
 import { useNav } from '../nav';
 import { services } from '../services';
 import { usePrices, useStore } from '../state';
@@ -24,6 +24,8 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
 
   // `version` changes whenever the price store gets new data.
   const result = useMemo(() => computeDepot(depot, services.prices.get, today()), [depot, version]);
+  const currency = baseOf(depot);
+  const money = (v: number) => fmtMoney(v, currency);
 
   // Views worth a tab: overall plus children that actually hold something.
   const views = useMemo(() => {
@@ -133,12 +135,12 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
             <div className="split-main">
               <section className="tile hero">
                 <div className="hero-label">{asset ? asset.name : tr('Aktueller Wert', 'Current value')}</div>
-                <div className="hero-value">{fmtEur(stats.value)}</div>
+                <div className="hero-value">{money(stats.value)}</div>
                 <div className="hero-row">
                   <span>
-                    {tr('Eingezahlt', 'Invested')} {fmtEur(stats.invested)}
+                    {tr('Eingezahlt', 'Invested')} {money(stats.invested)}
                   </span>
-                  <Delta abs={stats.returnAbs} pct={stats.returnPct} fmt={fmtEur} />
+                  <Delta abs={stats.returnAbs} pct={stats.returnPct} fmt={money} />
                 </div>
               </section>
 
@@ -150,7 +152,7 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
                     </IonSegmentButton>
                   ))}
                 </IonSegment>
-                <Chart days={chart.days} values={chart.values} label={asset?.name ?? tr('Depotwert', 'Portfolio value')} />
+                <Chart days={chart.days} values={chart.values} label={asset?.name ?? tr('Depotwert', 'Portfolio value')} currency={currency} />
               </section>
             </div>
 
@@ -163,15 +165,15 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
                     <IonLabel className="ion-text-wrap">
                       <h3>{a.name}</h3>
                       <p>
-                        {fmtShares(a.shares)} {tr('Anteile', 'shares')} · {fmtEur(a.price)}
+                        {fmtShares(a.shares)} {tr('Anteile', 'shares')} · {money(a.price)}
                       </p>
                       <div className="bar" aria-hidden>
                         <div style={{ width: `${view.value > 0 ? (a.value / view.value) * 100 : 0}%` }} />
                       </div>
                     </IonLabel>
                     <div slot="end" className="end">
-                      <strong>{fmtEur(a.value)}</strong>
-                      <Delta abs={a.returnAbs} pct={a.returnPct} fmt={fmtEur} compact />
+                      <strong>{money(a.value)}</strong>
+                      <Delta abs={a.returnAbs} pct={a.returnPct} fmt={money} compact />
                     </div>
                   </IonItem>
                 ))}
@@ -187,11 +189,11 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
                       <IonLabel className="ion-text-wrap">
                         <h3>{view.assets.find((a) => a.ticker === t.ticker)?.name ?? t.ticker}</h3>
                         <p>
-                          {fmtDay(t.day)} · {fmtShares(t.shares)} {tr('zu', 'at')} {fmtEur(t.price)}
+                          {fmtDay(t.day)} · {fmtShares(t.shares)} {tr('zu', 'at')} {money(t.price)}
                         </p>
                       </IonLabel>
                       <IonNote slot="end" color="dark">
-                        {fmtEur(t.amount)}
+                        {money(t.amount)}
                       </IonNote>
                     </IonItem>
                   ))}

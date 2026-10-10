@@ -1,4 +1,4 @@
-Grandparents who pay into an ETF savings plan for their grandchildren want to know how it is doing. CarloFolio shows them, without online banking and without jargon: What is it worth today? How much has been paid in? How has it developed?
+Grandparents who invest in ETFs for their grandchildren every month want to know how it is doing. CarloFolio shows them, without online banking and without jargon: What is it worth today? How much has been paid in? How has it grown?
 
 HOW IT WORKS
 1. The parents set up a portfolio for the grandparents in CarloFolio, with the grandchildren and their savings plans.
@@ -11,14 +11,15 @@ FOR GRANDPARENTS
 • History as a chart: 1 month, 6 months, 1 year or since the start
 • A separate view for each grandchild
 • All holdings and recent purchases clearly listed
-• Large text, large buttons, gains and losses always shown with an arrow, not just colour
+• Large text, large buttons, gains and losses always shown with an arrow, not just color
 • View only, nothing to get wrong: only the family can make changes, optionally protected by a PIN
 
 FOR PARENTS
-• Several portfolios, for example for both sets of grandparents, with a total
-• A savings plan in a minute: enter the ISIN, choose the amount and execution day
-• Monthly savings plans and one-off purchases, with a start and optional end date
-• Purchases are calculated automatically from real closing prices, including the exchange rate for foreign currencies
+• Several portfolios, for example for both sets of grandparents
+• A savings plan in a minute: enter the ISIN or ticker, choose the amount and day of the month
+• Monthly recurring investments and one-off purchases, with a start and optional end date
+• Purchases are calculated automatically from real closing prices
+• Each portfolio in its own currency: dollar, pound, euro, franc and more. Securities in other currencies are converted at the daily rate
 
 NO ACCOUNT, NO SERVER
 CarloFolio needs no sign-up and has no server of its own. All portfolios stay on the device. The app only loads market prices, directly from the price provider (Yahoo Finance by default), automatically at most once a day. No ads, no tracking, no analytics. The source code is available on GitHub.
@@ -31,4 +32,4 @@ ALSO INCLUDED
 • In English and German, following your device language
 
 GOOD TO KNOW
-Amounts are shown in euros; prices in other currencies are converted. CarloFolio is an overview, not a bank or broker. The app is not connected to a real brokerage account; it recalculates the savings plans you enter using market prices. Differences from your statement (e.g. due to fees, partial executions or distributions) are possible. Prices without guarantee. Not investment advice.
+CarloFolio is an overview, not a bank or broker. The app is not connected to a real brokerage account; it recalculates the savings plans you enter using market prices. Differences from your statement (e.g. due to fees, partial executions or distributions) are possible. Prices without guarantee. Not investment advice.

@@ -12,7 +12,9 @@ store/
 ├── screenshots/<de-DE|en-US>/   nicht im Repo: `python3 store/render.py` erzeugt sie
 │   ├── iPhone-6.9/        7 Bilder, 1320 x 2868
 │   ├── iPhone-6.3/        7 Bilder, 1206 x 2622 (das Feld „6,1″ oder 6,3″“)
-│   └── iPad-13/           3 Bilder, 2064 x 2752
+│   ├── iPad-13/           3 Bilder, 2064 x 2752
+│   ├── Header-21x9/       Kopfzeile der Produktseite, 3840 x 1646
+│   └── Search-3x2/        Bild für Suchergebnisse, 3840 x 2560
 ├── screenshots-src/<de|en>/  Roh-Screenshots aus dem Simulator (echte Kurse, Beispieldaten)
 └── render.py              erzeugt screenshots/ aus screenshots-src/ (Rahmen, Überschriften)
 ```
@@ -26,7 +28,8 @@ store/
       eintragen. GitHub Pages muss aktiv sein.
 - [ ] `metadata/copyright.txt`: `[Name]` ersetzen.
 - [ ] `metadata/review_information/`: Vorname, Nachname, E-Mail, Telefon für Rückfragen der Prüfer.
-- [ ] Apple Developer Program, App-ID `de.carlofolio.app` anlegen, in Xcode das Team wählen.
+- [ ] Bundle-ID `de.carlofolio.app` unter developer.apple.com → *Identifiers* registrieren und die App in
+      App Store Connect anlegen (Team `W43R8T87ML` ist im Xcode-Projekt eingetragen).
 - [ ] Nach der Freigabe: App-Store-Link in `docs/i/index.html` eintragen (Fallback der Teilen-Links).
 
 ## App Store Connect: Angaben
@@ -37,11 +40,11 @@ store/
 | Bundle-ID / SKU | `de.carlofolio.app` / `carlofolio` |
 | Kategorie | Finanzen (sekundär: Lifestyle) |
 | Preis | Kostenlos, keine In-App-Käufe |
-| Verfügbarkeit | Alle Länder. Beträge sind immer in Euro, daher passt die App vor allem in den Euroraum |
+| Verfügbarkeit | Alle Länder. Jedes Depot hat seine eigene Währung (20 Währungen, Vorgabe nach Geräteregion) |
 | Geräte | iPhone und iPad (Mac mit Apple Silicon: „Designed for iPad“ abwählen, ungetestet) |
 | Version | 1.0 (Build 1), `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` im Xcode-Projekt |
 | Exportkonformität | Keine eigene Verschlüsselung; `ITSAppUsesNonExemptEncryption = false` ist gesetzt |
-| Inhaltsrechte | Keine Inhalte Dritter (Kurse werden zur Laufzeit geladen) |
+| Inhaltsrechte | „Enthält Inhalte Dritter“: **Ja** (Börsenkurse von Yahoo Finance bzw. EODHD, zur Laufzeit vom Gerät geladen). Die Folgefrage nach den nötigen Rechten musst du selbst wahrheitsgemäß beantworten; für Yahoo gibt es keine offizielle Lizenz (siehe Abschnitt Yahoo unten) |
 
 ### Altersfreigabe
 
@@ -78,6 +81,30 @@ Demo-Modus („Erst einmal ausprobieren (Demo)“) zeigt alles ohne Netz; die Ap
 Die App selbst folgt der Gerätesprache: Deutsch auf deutschen Geräten, sonst Englisch
 (`src/i18n.ts`). `CFBundleLocalizations` (de, en) sorgt dafür, dass der App Store beide Sprachen
 anzeigt und die Sprachwahl pro App in den iOS-Einstellungen funktioniert.
+
+### Tags
+
+App Store Tags (die Schlagworte unter dem App-Namen) schreibt Apple selbst aus Beschreibung und
+Keywords; in App Store Connect kann man sie nur prüfen und unpassende abwählen. Behalten:
+alles zu Geldanlage, Portfolio/Depot, ETF, Familie, Kinder/Enkel, Sparen. Abwählen: Handel/Trading,
+Krypto, Banking, Budget/Haushaltsbuch (die App kann nichts davon).
+
+Die Keywords (`keywords.txt`) wiederholen keine Wörter aus Name und Untertitel (die zählen ohnehin)
+und enthalten keine fremden Marken wie „MSCI World“ (Regel 2.3.7).
+
+## Kopfzeile und Suchergebnisse (neu seit Oktober 2026)
+
+Optional, werden getrennt von der App geprüft. In App Store Connect unter *App-Informationen* →
+*Produktseite* bzw. in der neuen Asset-Bibliothek pro Sprache hochladen:
+
+| Platz | Datei | Inhalt |
+|---|---|---|
+| Kopfzeile (21:9) | `Header-21x9/header.png` | Überschrift links, iPad + iPhone rechts |
+| Suchergebnisse (3:2) | `Search-3x2/search.png` | Überschrift oben, drei iPhones (Teilen, Depot, dunkel) |
+
+Spezifikation: <https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/>.
+Nach dem Hochladen in der Vorschau von App Store Connect prüfen, ob nichts Wichtiges abgeschnitten
+oder vom App-Namen verdeckt wird.
 
 ## Screenshots
 
@@ -117,3 +144,13 @@ Testdaten über `xcrun simctl spawn <id> defaults write de.carlofolio.app Capaci
 Achtung: ML Kit hat keinen arm64-Simulator-Teil, und die iOS-27-Simulatoren führen kein x86_64
 mehr aus. Für den Simulator deshalb eine Kopie des iOS-Projekts ohne
 `CapacitorMlkitBarcodeScanning` im Podfile bauen (Scanner fehlt dann, alles andere läuft).
+
+## Yahoo Finance und die App-Prüfung
+
+Die App lädt Kurse standardmäßig über inoffizielle Yahoo-Endpunkte. Yahoo bietet dafür keine
+offizielle Schnittstelle und keine Lizenz an. Apple-Regel 5.2.2 verlangt, dass man Inhalte eines
+fremden Dienstes nur mit dessen Erlaubnis anzeigt. Prüfer kontrollieren das selten, können aber
+nachfragen. Fragt Apple nach den Rechten an den Kursdaten: auf einen lizenzierten Anbieter
+umstellen (EODHD ist eingebaut; für die Anzeige in einer App ist ein kommerzieller Tarif nötig,
+Bedingungen beim Anbieter prüfen).
+

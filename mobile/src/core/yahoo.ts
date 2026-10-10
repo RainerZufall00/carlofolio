@@ -13,8 +13,23 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 // Exchanges quoting in EUR first, as the old backend did (XETRA, Frankfurt, ...).
 const EXCHANGE_PRIORITY: Record<string, number> = { XET: 10, GER: 10, FRA: 9, STU: 8, AMS: 8, EBS: 8, MIL: 8, PAR: 8 };
+// For other depot currencies: the home venues of that currency come first.
+const HOME_EXCHANGES: Record<string, string[]> = {
+  USD: ['PCX', 'NYQ', 'NMS', 'NGM', 'NCM', 'BTS', 'ASE'],
+  GBP: ['LSE'],
+  CHF: ['EBS'],
+  CAD: ['TOR', 'NEO'],
+  AUD: ['ASX'],
+  JPY: ['JPX'],
+  SEK: ['STO'],
+  NOK: ['OSL'],
+  DKK: ['CPH'],
+  HKD: ['HKG'],
+};
 
-export function rankQuotes(quotes: { symbol?: string; exchange?: string }[]): string[] {
+/** Yahoo search hits -> symbols, best first for a depot in `currency`. */
+export function rankQuotes(quotes: { symbol?: string; exchange?: string }[], currency = 'EUR'): string[] {
+  const home = currency === 'EUR' ? null : (HOME_EXCHANGES[currency] ?? []);
   return quotes
     .filter((q) => q.symbol)
     .map((q, i) => {
@@ -23,6 +38,7 @@ export function rankQuotes(quotes: { symbol?: string; exchange?: string }[]): st
       if (symbol.endsWith('.DE')) p += 5;
       else if (symbol.endsWith('.F')) p += 4;
       else if (q.exchange === 'LSE') p = 1;
+      if (home?.includes(q.exchange ?? '')) p += 20;
       return { symbol, p, i };
     })
     .sort((a, b) => b.p - a.p || a.i - b.i)
@@ -115,13 +131,13 @@ export class YahooProvider implements PriceProvider {
     return parseChart(result, symbol, fromDay, now);
   }
 
-  async resolve(query: string): Promise<Listing[]> {
+  async resolve(query: string, currency = 'EUR'): Promise<Listing[]> {
     const q = query.trim().toUpperCase();
     if (!q) return [];
     const json = await this.getJson(
       `${this.base.q2}/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0&listsCount=0`,
     );
-    const symbols = rankQuotes(json?.quotes ?? []);
+    const symbols = rankQuotes(json?.quotes ?? [], currency);
     if (!symbols.length && !isIsin(q)) symbols.push(q); // plain ticker typed in
     // Verify the best few in parallel: confirms there is price data and yields currency and name.
     const checked = await Promise.allSettled(
@@ -142,7 +158,11 @@ export class YahooProvider implements PriceProvider {
     // Some listings (e.g. Stuttgart "IE00….SG" fund entries) have a live price but no daily
     // closes, so no purchase could ever be booked. Prefer any listing with a history.
     const withHistory = found.filter((f) => f.closes > 0);
-    const listings = (withHistory.length ? withHistory : found).map((f) => f.listing);
+    // Listings quoting in the depot currency need no conversion: they go first (stable sort).
+    const inCurrency = (l: Listing) => (l.currency === 'GBp' ? 'GBP' : l.currency) === currency;
+    const listings = (withHistory.length ? withHistory : found)
+      .map((f) => f.listing)
+      .sort((a, b) => Number(inCurrency(b)) - Number(inCurrency(a)));
     if (!listings.length && checked.length) {
       const err = checked.find((r) => r.status === 'rejected') as PromiseRejectedResult;
       if (err.reason instanceof ProviderError && err.reason.kind !== 'not_found') throw err.reason;

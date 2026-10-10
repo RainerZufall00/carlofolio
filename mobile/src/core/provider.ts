@@ -14,8 +14,8 @@ export interface Listing {
 /** Source of prices: yahoo.ts (no key, default), eodhd.ts (API key), demo.ts (offline sample data). */
 export interface PriceProvider {
   readonly id: string;
-  /** ISIN or ticker -> best listings first (EUR exchanges preferred). */
-  resolve(query: string): Promise<Listing[]>;
+  /** ISIN or ticker -> best listings first, preferring venues that quote in `currency` (default EUR). */
+  resolve(query: string, currency?: string): Promise<Listing[]>;
   /** Daily closes of `symbol` from `fromDay` (inclusive) until today. */
   history(symbol: string, fromDay: number): Promise<Series>;
 }

@@ -53,7 +53,9 @@ mobile/
 ```
 
 ## 4. Data model
-Only `Depot` (id, name, children, plans, updatedAt) is stored and shared. A `Plan` stores the
+Only `Depot` (id, name, currency, children, plans, updatedAt) is stored and shared. `currency` is
+the ISO code the plans are paid in and all values are shown in (absent = EUR; a new depot gets the
+currency of the device region, `src/currency.ts`). A `Plan` stores the
 resolved `ticker`, `currency` and `name` (resolved once, in parent mode, from an ISIN), plus
 amount, type (`recurring`/`one_time`), start, execution day 1-28 and optional end date.
 Transactions, values and charts are **always derived** from plans + cached price series.
@@ -62,10 +64,13 @@ Transactions, values and charts are **always derived** from plans + cached price
 - Recurring: first execution = `day` in the start month, or the next month if that is before
   `start`; each execution on the first trading day >= target; stop at `end` / today.
 - One-off: first trading day >= start.
-- Price in EUR = close x FX close of the first FX trading day >= purchase day (current rate if none).
-- Current value = shares x `regularMarketPrice` x current FX. GBp uses GBPEUR=X x 0.01.
+- Price in the depot currency ("base") = close x FX close of the first FX trading day >= purchase
+  day (current rate if none). FX symbol `<CUR><BASE>=X` (`fxFor`).
+- Current value = shares x `regularMarketPrice` x current FX. GBp = GBP x 0.01 (no FX in a GBP depot).
+- Fallback rates without any FX quote exist for an EUR base only.
 - Chart: union of trading days from the first purchase; FX for each day = last FX close <= day.
-- ISIN resolution prefers EUR exchanges (XETRA/GER, then .F, ...; LSE last).
+- ISIN resolution prefers EUR exchanges (XETRA/GER, then .F, ...; LSE last); for other depot
+  currencies their home venues first (`HOME_EXCHANGES`), then listings quoting in that currency.
 
 ## 6. Efficiency rules
 - One Yahoo request per symbol per refresh, shared across depots; tail-only after the first
@@ -81,7 +86,8 @@ Transactions, values and charts are **always derived** from plans + cached price
 `carlofolio://import?d=z1.<base64url(deflate-raw(JSON tuple))>` (`j1.` = uncompressed).
 Tuple v1: `[1, id, name, updatedAtSec, [[childId, name]], [[planId, isin, ticker, currency,
 name, amount, type(0 recurring|1 one-off), startDay, day, endDay|0, childIndex|-1]]]`.
-Optional 7th element `[providerId, apiKey]` when the sender shares a keyed provider.
+Optional 7th element `[providerId, apiKey]` when the sender shares a keyed provider (else `0` when an
+8th follows). Optional 8th element: depot currency (omitted for EUR).
 Shared as `https://rainerzufall00.github.io/carlofolio/i/#<payload>` (`SHARE_URL` in
 `src/config.ts`; landing page in `docs/i/`, served by GitHub Pages from `/docs`). The QR code
 holds the same link. The app also accepts `carlofolio://import?d=<payload>` and bare payloads.

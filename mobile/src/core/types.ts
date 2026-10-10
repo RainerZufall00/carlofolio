@@ -31,6 +31,8 @@ export interface Depot {
   id: string;
   /** e.g. "Oma & Opa" */
   name: string;
+  /** ISO 4217 code the plans are paid in; all values are shown in it. Absent = EUR. */
+  currency?: string;
   children: Child[];
   plans: Plan[];
   /** Epoch ms of the last edit: tells an import whether a code is newer than what is stored. */
@@ -57,7 +59,7 @@ export interface Txn {
   day: number;
   amount: number;
   shares: number;
-  /** EUR per share. */
+  /** Per share, in the depot currency. */
   price: number;
 }
 
@@ -67,7 +69,7 @@ export interface AssetStat {
   invested: number;
   value: number;
   shares: number;
-  /** Current EUR price. */
+  /** Current price in the depot currency. */
   price: number;
   returnAbs: number;
   returnPct: number;

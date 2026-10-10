@@ -2,9 +2,10 @@ import { IonButton, IonIcon, IonItem, IonLabel, IonList } from '@ionic/react';
 import { addCircleOutline, scanOutline, settingsOutline } from 'ionicons/icons';
 import { useMemo } from 'react';
 import { today } from '../core/dates';
-import { computeDepot } from '../core/engine';
+import { baseOf, computeDepot } from '../core/engine';
 import { newId } from '../core/storage';
-import { fmtEur } from '../format';
+import { defaultCurrency } from '../currency';
+import { fmtMoney } from '../format';
 import { useNav } from '../nav';
 import { services } from '../services';
 import { usePrices, useStore } from '../state';
@@ -31,11 +32,13 @@ function DepotList() {
     const t = today();
     return new Map(state.depots.map((d) => [d.id, computeDepot(d, services.prices.get, t, false).overall]));
   }, [state.depots, version]);
+  // A total only makes sense when all depots share one currency.
+  const currencies = new Set(state.depots.map(baseOf));
   const total = [...summaries.values()].reduce((s, p) => s + p.value, 0);
 
   const addDepot = () => {
     const id = newId();
-    saveDepot({ id, name: '', children: [], plans: [], updatedAt: Date.now() });
+    saveDepot({ id, name: '', currency: defaultCurrency(), children: [], plans: [], updatedAt: Date.now() });
     nav.push({ name: 'edit', id });
   };
 
@@ -50,7 +53,11 @@ function DepotList() {
         </IonButton>
       }
     >
-      {state.depots.length > 1 && <p className="caption">{tr('Zusammen', 'Total')} {fmtEur(total)}</p>}
+      {state.depots.length > 1 && currencies.size === 1 && (
+        <p className="caption">
+          {tr('Zusammen', 'Total')} {fmtMoney(total, baseOf(state.depots[0]))}
+        </p>
+      )}
       <IonList inset>
         {state.depots.length === 0 && (
           <IonItem lines="none">
@@ -63,6 +70,7 @@ function DepotList() {
         )}
         {state.depots.map((d) => {
           const p = summaries.get(d.id)!;
+          const money = (v: number) => fmtMoney(v, baseOf(d));
           return (
             <IonItem key={d.id} button detail onClick={() => nav.push({ name: 'depot', id: d.id })}>
               <IonLabel className="ion-text-wrap">
@@ -73,8 +81,8 @@ function DepotList() {
                 </p>
               </IonLabel>
               <div slot="end" className="end">
-                <strong>{fmtEur(p.value)}</strong>
-                {p.invested > 0 && <Delta abs={p.returnAbs} pct={p.returnPct} fmt={fmtEur} compact />}
+                <strong>{money(p.value)}</strong>
+                {p.invested > 0 && <Delta abs={p.returnAbs} pct={p.returnPct} fmt={money} compact />}
               </div>
             </IonItem>
           );

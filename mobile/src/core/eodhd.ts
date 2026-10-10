@@ -28,6 +28,8 @@ const fxBase = (symbol: string) => (/^[A-Z]{3}EUR=X$/.test(symbol) ? symbol.slic
 export function toEodSymbol(yahoo: string): string {
   const fx = fxBase(yahoo);
   if (fx) return `EUR${fx}.FOREX`;
+  const pair = /^([A-Z]{6})=X$/.exec(yahoo); // other crosses (non-EUR depots), e.g. EURGBP=X
+  if (pair) return `${pair[1]}.FOREX`;
   const dot = yahoo.lastIndexOf('.');
   if (dot < 0) return `${yahoo}.US`;
   const suffix = yahoo.slice(dot + 1);
@@ -89,14 +91,19 @@ export class EodhdProvider implements PriceProvider {
     return { symbol, days, closes, lastPrice: closes.length ? closes[closes.length - 1] : null, from: fromDay, fetchedAt: now };
   }
 
-  async resolve(query: string): Promise<Listing[]> {
+  async resolve(query: string, currency = 'EUR'): Promise<Listing[]> {
     const q = query.trim().toUpperCase();
     if (!q) return [];
     const rows = await this.getJson(`/search/${encodeURIComponent(q)}`, '&limit=15');
     if (!Array.isArray(rows)) return [];
+    const quotedIn = (r: any) => (r.Currency === 'GBX' ? 'GBP' : r.Currency) === currency;
     return rows
       .filter((r) => r?.Code && r?.Exchange)
-      .map((r, i) => ({ r, i, p: EXCHANGE_PRIORITY[r.Exchange] ?? (r.Currency === 'EUR' ? 5 : 0) }))
+      .map((r, i) => ({
+        r,
+        i,
+        p: (EXCHANGE_PRIORITY[r.Exchange] ?? (r.Currency === 'EUR' ? 5 : 0)) + (currency !== 'EUR' && quotedIn(r) ? 20 : 0),
+      }))
       .sort((a, b) => b.p - a.p || a.i - b.i)
       .slice(0, 6)
       .map(({ r }): Listing => ({

@@ -4,7 +4,8 @@
 // (built-in CompressionStream, no library) and base64url. Prefix "z1." = compressed,
 // "j1." = uncompressed fallback for engines without CompressionStream.
 // A payload arrives from a camera or a chat message, so decode validates every field.
-// Optional 7th element: the sender's price provider incl. API key ([id, key]).
+// Optional 7th element: the sender's price provider incl. API key ([id, key]), or 0 for none.
+// Optional 8th element: the depot currency (ISO 4217); absent = EUR.
 
 import { dayFromISO, isoFromDay } from './dates';
 import type { Child, Depot, Plan, ProviderConfig } from './types';
@@ -20,7 +21,7 @@ const VERSION = 1;
 export class CodecError extends Error {}
 
 type PlanTuple = [string, string, string, string, string, number, 0 | 1, number, number, number, number];
-type DepotTuple = [number, string, string, number, [string, string][], PlanTuple[], ...[string, string][]];
+type DepotTuple = [number, string, string, number, [string, string][], PlanTuple[], ...([string, string] | 0 | string)[]];
 
 function toTuple(d: Depot, provider?: ProviderConfig): DepotTuple {
   const childIdx = new Map(d.children.map((c, i) => [c.id, i]));
@@ -44,7 +45,12 @@ function toTuple(d: Depot, provider?: ProviderConfig): DepotTuple {
       p.childId != null ? (childIdx.get(p.childId) ?? -1) : -1,
     ]),
   ];
-  if (provider && provider.id !== 'yahoo') tuple.push([provider.id, provider.key]);
+  const shareProvider = provider && provider.id !== 'yahoo';
+  if (shareProvider) tuple.push([provider.id, provider.key]);
+  if (d.currency && d.currency !== 'EUR') {
+    if (!shareProvider) tuple.push(0);
+    tuple.push(d.currency);
+  }
   return tuple;
 }
 
@@ -64,7 +70,7 @@ function bad(what: string): never {
 
 function fromTuple(t: unknown): Shared {
   if (!Array.isArray(t)) bad(tr('Aufbau', 'structure'));
-  const [v, id, name, updated, children, plans, prov] = t as unknown[];
+  const [v, id, name, updated, children, plans, prov, cur] = t as unknown[];
   if (typeof v === 'number' && v > VERSION) {
     throw new CodecError(tr('Dieser Code stammt aus einer neueren App-Version. Bitte die App aktualisieren.', 'This code comes from a newer app version. Please update the app.'));
   }
@@ -114,11 +120,14 @@ function fromTuple(t: unknown): Shared {
     return plan;
   });
   let provider: Shared['provider'] = null;
-  if (prov !== undefined) {
+  if (prov !== undefined && prov !== 0) {
     if (!Array.isArray(prov) || prov[0] !== 'eodhd' || !isStr(prov[1], 128) || !/^[A-Za-z0-9._-]+$/.test(prov[1])) bad(tr('Datenquelle', 'data source'));
     provider = { id: 'eodhd', key: prov[1] };
   }
-  return { depot: { id, name, children: kids, plans: parsed, updatedAt: updated * 1000 }, provider };
+  if (cur !== undefined && !(isStr(cur, 3) && /^[A-Z]{3}$/.test(cur))) bad(tr('Währung', 'currency'));
+  const depot: Depot = { id, name, children: kids, plans: parsed, updatedAt: updated * 1000 };
+  if (cur && cur !== 'EUR') depot.currency = cur as string;
+  return { depot, provider };
 }
 
 // --- base64url ---------------------------------------------------------------------------

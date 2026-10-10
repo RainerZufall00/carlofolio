@@ -7,14 +7,22 @@ import type { AssetStat, ChartData, Depot, DepotResult, Plan, PortfolioResult, S
 
 export type SeriesLookup = (symbol: string) => Series | undefined;
 
-/** Yahoo FX symbol for converting `currency` to EUR. GBp (pence) uses GBP with factor 0.01. */
-export function fxFor(currency: string): { symbol: string; factor: number } | null {
-  if (!currency || currency === 'EUR') return null;
-  if (currency === 'GBp') return { symbol: 'GBPEUR=X', factor: 0.01 };
-  return { symbol: `${currency.toUpperCase()}EUR=X`, factor: 1 };
+/** Currency of the depot's values; absent = EUR (depots from before the currency choice). */
+export const baseOf = (depot: Pick<Depot, 'currency'>) => depot.currency || 'EUR';
+
+/**
+ * How to convert a price in `currency` into `base`: Yahoo FX symbol (null = same currency)
+ * times `factor`. GBp (pence) is GBP with factor 0.01.
+ */
+export function fxFor(currency: string, base = 'EUR'): { symbol: string | null; factor: number } | null {
+  const pence = currency === 'GBp';
+  const cur = pence ? 'GBP' : (currency || base).toUpperCase();
+  const factor = pence ? 0.01 : 1;
+  if (cur === base) return pence ? { symbol: null, factor } : null;
+  return { symbol: `${cur}${base}=X`, factor };
 }
 
-// Used only when no FX quote could be loaded at all (same values as the old backend).
+// Used only when no FX quote could be loaded at all (same values as the old backend; EUR base only).
 const FALLBACK_RATES: Record<string, number> = { USD: 0.92, GBP: 1.18, CHF: 1.03 };
 
 /** Symbols a depot needs, with the earliest day each must cover. */
@@ -25,11 +33,12 @@ export function requiredSymbols(depots: Iterable<Depot>): Map<string, number> {
     if (cur === undefined || from < cur) need.set(symbol, from);
   };
   for (const depot of depots) {
+    const base = baseOf(depot);
     for (const plan of depot.plans) {
       const from = dayFromISO(plan.start);
       want(plan.ticker, from);
-      const fx = fxFor(plan.currency);
-      if (fx) want(fx.symbol, from);
+      const fx = fxFor(plan.currency, base);
+      if (fx?.symbol) want(fx.symbol, from);
     }
   }
   return need;
@@ -40,11 +49,14 @@ export function requiredSymbols(depots: Iterable<Depot>): Map<string, number> {
  * so FX conversion of each price series happens once.
  */
 class PriceContext {
-  private eurCache = new Map<string, { days: number[]; closes: Float64Array } | null>();
+  private baseCache = new Map<string, { days: number[]; closes: Float64Array } | null>();
   private rateCache = new Map<string, number>();
   readonly used = new Set<Series>();
 
-  constructor(readonly lookup: SeriesLookup) {}
+  constructor(
+    readonly lookup: SeriesLookup,
+    readonly base: string,
+  ) {}
 
   series(symbol: string): Series | undefined {
     const s = this.lookup(symbol);
@@ -52,15 +64,17 @@ class PriceContext {
     return s;
   }
 
-  /** Current currency->EUR rate. */
+  /** Current currency->base rate. */
   rate(currency: string): number {
-    const fx = fxFor(currency);
+    const fx = fxFor(currency, this.base);
     if (!fx) return 1;
+    if (!fx.symbol) return fx.factor;
     let r = this.rateCache.get(currency);
     if (r === undefined) {
       const s = this.series(fx.symbol);
       const last = s?.lastPrice ?? (s && s.closes.length ? s.closes[s.closes.length - 1] : null);
-      r = (last ?? FALLBACK_RATES[currency === 'GBp' ? 'GBP' : currency] ?? 1) * fx.factor;
+      const fallback = this.base === 'EUR' ? FALLBACK_RATES[currency === 'GBp' ? 'GBP' : currency] : undefined;
+      r = (last ?? fallback ?? 1) * fx.factor;
       this.rateCache.set(currency, r);
     }
     return r;
@@ -68,8 +82,9 @@ class PriceContext {
 
   /** Rate on the first FX trading day >= day (what a purchase on that day paid). */
   rateOnOrAfter(currency: string, day: number): number {
-    const fx = fxFor(currency);
+    const fx = fxFor(currency, this.base);
     if (!fx) return 1;
+    if (!fx.symbol) return fx.factor;
     const s = this.series(fx.symbol);
     if (s && s.days.length) {
       const i = lowerBound(s.days, day);
@@ -79,19 +94,19 @@ class PriceContext {
   }
 
   /**
-   * Daily closes of `ticker` in EUR: each close times the last FX close on or before that
-   * day (back-filled before the first FX quote, current rate if there is no FX series).
+   * Daily closes of `ticker` in the base currency: each close times the last FX close on or
+   * before that day (back-filled before the first FX quote, current rate without FX series).
    */
-  eur(ticker: string, currency: string): { days: number[]; closes: Float64Array } | null {
+  inBase(ticker: string, currency: string): { days: number[]; closes: Float64Array } | null {
     const key = `${ticker}\u0000${currency}`;
-    if (this.eurCache.has(key)) return this.eurCache.get(key)!;
+    if (this.baseCache.has(key)) return this.baseCache.get(key)!;
     const s = this.series(ticker);
     let out: { days: number[]; closes: Float64Array } | null = null;
     if (s && s.days.length) {
       const closes = Float64Array.from(s.closes);
-      const fx = fxFor(currency);
+      const fx = fxFor(currency, this.base);
       if (fx) {
-        const f = this.series(fx.symbol);
+        const f = fx.symbol ? this.series(fx.symbol) : undefined;
         if (f && f.days.length) {
           let j = 0;
           for (let i = 0; i < closes.length; i++) {
@@ -105,7 +120,7 @@ class PriceContext {
       }
       out = { days: s.days, closes };
     }
-    this.eurCache.set(key, out);
+    this.baseCache.set(key, out);
     return out;
   }
 }
@@ -123,9 +138,9 @@ export interface PlanTxns {
   unpriced: number;
 }
 
-/** All executions of one plan up to `today`. Null if no prices are available. */
-export const buildTransactionsFor = (plan: Plan, lookup: SeriesLookup, today: number) =>
-  buildTransactions(plan, new PriceContext(lookup), today);
+/** All executions of one plan up to `today`, priced in `base`. Null if no prices are available. */
+export const buildTransactionsFor = (plan: Plan, lookup: SeriesLookup, today: number, base = 'EUR') =>
+  buildTransactions(plan, new PriceContext(lookup, base), today);
 
 function buildTransactions(plan: Plan, ctx: PriceContext, today: number): PlanTxns | null {
   const s = ctx.series(plan.ticker);
@@ -237,8 +252,8 @@ function computePortfolio(
 function buildChart(groups: Map<string, { txns: Txn[]; plan: Plan }>, firstDay: number, ctx: PriceContext): ChartData {
   const series: { ticker: string; txns: Txn[]; days: number[]; closes: Float64Array; start: number }[] = [];
   for (const [ticker, g] of groups) {
-    const eur = ctx.eur(ticker, g.plan.currency);
-    if (eur) series.push({ ticker, txns: g.txns, days: eur.days, closes: eur.closes, start: lowerBound(eur.days, firstDay) });
+    const conv = ctx.inBase(ticker, g.plan.currency);
+    if (conv) series.push({ ticker, txns: g.txns, days: conv.days, closes: conv.closes, start: lowerBound(conv.days, firstDay) });
   }
 
   // Union of trading days >= firstDay across tickers.
@@ -278,7 +293,7 @@ function buildChart(groups: Map<string, { txns: Txn[]; plan: Plan }>, firstDay: 
 
 /** Full result for one depot: overall view plus one view per child. */
 export function computeDepot(depot: Depot, lookup: SeriesLookup, today: number, withChart = true): DepotResult {
-  const ctx = new PriceContext(lookup);
+  const ctx = new PriceContext(lookup, baseOf(depot));
   const txnsByPlan = new Map<string, Txn[]>();
   const missing: string[] = [];
   const unpriced: { plan: string; count: number }[] = [];
