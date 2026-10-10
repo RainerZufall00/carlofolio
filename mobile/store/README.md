@@ -42,7 +42,7 @@ store/
 | Preis | Kostenlos, keine In-App-Käufe |
 | Verfügbarkeit | Alle Länder. Jedes Depot hat seine eigene Währung (20 Währungen, Vorgabe nach Geräteregion) |
 | Geräte | iPhone und iPad (Mac mit Apple Silicon: „Designed for iPad“ abwählen, ungetestet) |
-| Version | 1.0 (Build 2), `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` im Xcode-Projekt |
+| Version | 1.0 (Build 3), `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` im Xcode-Projekt |
 | Exportkonformität | Keine eigene Verschlüsselung; `ITSAppUsesNonExemptEncryption = false` ist gesetzt |
 | Inhaltsrechte | „Enthält Inhalte Dritter“: **Ja** (Börsenkurse von Yahoo Finance bzw. EODHD, zur Laufzeit vom Gerät geladen). Die Folgefrage nach den nötigen Rechten musst du selbst wahrheitsgemäß beantworten; für Yahoo gibt es keine offizielle Lizenz (siehe Abschnitt Yahoo unten) |
 
