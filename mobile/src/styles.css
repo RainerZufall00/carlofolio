@@ -17,6 +17,8 @@
   --neg: #b91c1c;
   --warn-bg: #fef3c7;
   --warn-text: #78350f;
+  --key: #e5e5ea;
+  --key-pressed: #c7c7cc;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,6 +38,8 @@
     --neg: #f87171;
     --warn-bg: #3b2f12;
     --warn-text: #fde68a;
+    --key: #333336;
+    --key-pressed: #545458;
   }
 }
 
@@ -341,4 +345,84 @@
   .hero-value {
     font-size: 3rem;
   }
+}
+
+/* PIN sheet: dots and a round number pad, like the iOS passcode screens. */
+.pin {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+.pin-prompt {
+  font-size: 1.15rem;
+  font-weight: 500;
+  margin: 0 0 20px;
+  text-align: center;
+}
+.pin-dots {
+  display: flex;
+  gap: 22px;
+}
+.pin-dots span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text);
+  transition: background-color 0.1s;
+}
+.pin-dots span.filled {
+  background: var(--text);
+}
+.pin-dots.shake {
+  animation: pin-shake 0.4s;
+}
+@keyframes pin-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-12px); }
+  40%, 80% { transform: translateX(12px); }
+}
+.pin-message {
+  min-height: 2.6em;
+  margin: 14px 0 18px;
+  color: var(--neg);
+  font-size: 0.9rem;
+  text-align: center;
+  max-width: 280px;
+}
+.pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 76px);
+  gap: 16px 26px;
+}
+.pin-key {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--key);
+  color: var(--text);
+  font: inherit;
+  font-size: 2rem;
+  font-weight: 400;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.15s;
+}
+.pin-key:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+.pin-key:active {
+  background: var(--key-pressed);
+  transition: none;
+}
+.pin-key.pin-del {
+  background: transparent;
+  font-size: 1.6rem;
+}
+.pin-key.pin-del:disabled {
+  visibility: hidden;
 }

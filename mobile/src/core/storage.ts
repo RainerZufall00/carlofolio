@@ -14,7 +14,7 @@ export interface AppState {
   mode: Mode | null;
   depots: Depot[];
   /** SHA-256 of salt+PIN guarding the parent mode on a grandparent's phone (not a security boundary). */
-  pin: { salt: string; hash: string } | null;
+  pin: { salt: string; hash: string; /** Digits; missing for PINs from older versions (4–8). */ len?: number } | null;
   /** Price source; a key is stored here in app storage (it is a market-data key, not a secret of the user). */
   provider: ProviderConfig;
 }

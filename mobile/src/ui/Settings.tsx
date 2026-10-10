@@ -1,5 +1,5 @@
 import { IonButton, IonInput, IonItem, IonLabel, IonList, IonNote, IonSegment, IonSegmentButton, IonSpinner } from '@ionic/react';
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { PRIVACY_URL, REPO_URL } from '../config';
 import { hashPin, newId } from '../core/storage';
 import { useNav } from '../nav';
@@ -7,36 +7,30 @@ import { providerFor } from '../services';
 import { usePrices, useStore } from '../state';
 import { Section } from './common';
 import { Page } from './Page';
+import { PinSheet } from './PinSheet';
 import { tr } from '../i18n';
 
 export function Settings() {
   const nav = useNav();
   const { state, update, setMode, demo, endDemo } = useStore();
   const parent = state.mode === 'parent';
-  const [pinInput, setPinInput] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [error, setError] = useState('');
+  // Which PIN sheet is open, and the page it slides over (iOS card presentation).
+  const [sheet, setSheet] = useState<{ mode: 'verify' | 'set'; over?: HTMLElement } | null>(null);
   // Without a PIN a grandparent device could never return to parent mode.
   const lockable = !parent || !!state.pin || demo;
 
-  const switchMode = async (mode: 'parent' | 'viewer') => {
-    setError('');
-    if (mode === 'parent' && state.pin) {
-      if ((await hashPin(pinInput, state.pin.salt)) !== state.pin.hash) {
-        setError(tr('Falsche PIN', 'Wrong PIN'));
-        return;
-      }
-    }
+  const openSheet = (mode: 'verify' | 'set') => (e: MouseEvent) =>
+    setSheet({ mode, over: (e.currentTarget.closest('.ion-page') as HTMLElement | null) ?? undefined });
+
+  const switchMode = (mode: 'parent' | 'viewer') => {
     setMode(mode);
-    setPinInput('');
     nav.reset({ name: 'home' });
   };
 
-  const savePin = async () => {
+  const savePin = async (pin: string) => {
     const salt = newId(12);
-    const hash = await hashPin(newPin, salt);
-    update((s) => ({ ...s, pin: { salt, hash } }));
-    setNewPin('');
+    const hash = await hashPin(pin, salt);
+    update((s) => ({ ...s, pin: { salt, hash, len: pin.length } }));
   };
 
   return (
@@ -52,36 +46,25 @@ export function Settings() {
               <IonLabel>{tr('Aktuell', 'Current')}</IonLabel>
               <IonNote slot="end">{parent ? tr('Eltern', 'Parents') : tr('Großeltern', 'Grandparents')}</IonNote>
             </IonItem>
-            {!parent && state.pin && (
-              <IonItem>
-                <IonInput
-                  label={tr('PIN für den Eltern-Modus', 'PIN for parent mode')}
-                  labelPlacement="stacked"
-                  type="password"
-                  inputmode="numeric"
-                  value={pinInput}
-                  onIonInput={(e) => setPinInput(String(e.detail.value ?? ''))}
-                />
-              </IonItem>
-            )}
-            <IonItem button detail={false} disabled={!lockable} onClick={() => switchMode(parent ? 'viewer' : 'parent')}>
+            <IonItem
+              button
+              detail={false}
+              disabled={!lockable}
+              onClick={parent || !state.pin ? () => switchMode(parent ? 'viewer' : 'parent') : openSheet('verify')}
+            >
               <IonLabel color="primary">{parent ? tr('Zum Großeltern-Modus wechseln', 'Switch to grandparent mode') : tr('Zum Eltern-Modus wechseln', 'Switch to parent mode')}</IonLabel>
             </IonItem>
           </IonList>
           <p className="list-footer">
-            {error ? (
-              <span className="error">{error}</span>
-            ) : !lockable ? (
-              tr(
-                'Der Großeltern-Modus zeigt nur an. Setze vorher eine PIN, sonst gibt es auf diesem Gerät keinen Weg zurück in den Eltern-Modus.',
-                'Grandparent mode only displays. Set a PIN first, otherwise there is no way back to parent mode on this device.',
-              )
-            ) : (
-              tr(
-                'Im Eltern-Modus werden Depots angelegt, bearbeitet und geteilt. Der Großeltern-Modus zeigt nur an.',
-                'Parent mode creates, edits and shares portfolios. Grandparent mode only displays them.',
-              )
-            )}
+            {!lockable
+              ? tr(
+                  'Der Großeltern-Modus zeigt nur an. Lege vorher eine PIN fest, sonst gibt es auf diesem Gerät keinen Weg zurück in den Eltern-Modus.',
+                  'Grandparent mode only displays. Set a PIN first, otherwise there is no way back to parent mode on this device.',
+                )
+              : tr(
+                  'Im Eltern-Modus werden Depots angelegt, bearbeitet und geteilt. Der Großeltern-Modus zeigt nur an.',
+                  'Parent mode creates, edits and shares portfolios. Grandparent mode only displays them.',
+                )}
           </p>
         </>
       )}
@@ -90,23 +73,12 @@ export function Settings() {
         <>
           <Section title="PIN" />
           <IonList inset>
-            {state.pin ? (
+            <IonItem button detail={false} onClick={openSheet('set')}>
+              <IonLabel color="primary">{state.pin ? tr('PIN ändern', 'Change PIN') : tr('PIN festlegen', 'Set PIN')}</IonLabel>
+            </IonItem>
+            {state.pin && (
               <IonItem button detail={false} onClick={() => update((s) => ({ ...s, pin: null }))}>
                 <IonLabel color="danger">{tr('PIN entfernen', 'Remove PIN')}</IonLabel>
-              </IonItem>
-            ) : (
-              <IonItem>
-                <IonInput
-                  aria-label={tr('Neue PIN', 'New PIN')}
-                  type="password"
-                  inputmode="numeric"
-                  placeholder={tr('4–8 Ziffern', '4–8 digits')}
-                  value={newPin}
-                  onIonInput={(e) => setNewPin(String(e.detail.value ?? '').replace(/\D/g, '').slice(0, 8))}
-                />
-                <IonButton slot="end" fill="clear" disabled={newPin.length < 4} onClick={savePin}>
-                  {tr('Setzen', 'Set')}
-                </IonButton>
               </IonItem>
             )}
           </IonList>
@@ -117,6 +89,30 @@ export function Settings() {
             )}
           </p>
         </>
+      )}
+
+      {sheet?.mode === 'verify' && state.pin ? (
+        <PinSheet
+          mode="verify"
+          isOpen
+          presentingElement={sheet.over}
+          length={state.pin.len}
+          check={async (pin) => !!state.pin && (await hashPin(pin, state.pin.salt)) === state.pin.hash}
+          onDone={(pin) => {
+            setSheet(null);
+            if (pin) switchMode('parent');
+          }}
+        />
+      ) : (
+        <PinSheet
+          mode="set"
+          isOpen={sheet?.mode === 'set'}
+          presentingElement={sheet?.over}
+          onDone={(pin) => {
+            setSheet(null);
+            if (pin) void savePin(pin);
+          }}
+        />
       )}
 
       <DataSource />
