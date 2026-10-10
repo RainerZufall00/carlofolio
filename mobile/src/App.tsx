@@ -9,6 +9,7 @@ import { DepotView } from './ui/DepotView';
 import { Editor } from './ui/Editor';
 import { Home } from './ui/Home';
 import { Import } from './ui/Import';
+import { RootPage } from './ui/Page';
 import { PlanForm } from './ui/PlanForm';
 import { Scan } from './ui/Scan';
 import { Settings } from './ui/Settings';
@@ -40,7 +41,7 @@ export function App() {
 
 function Root() {
   const { state } = useStore();
-  return !state.mode && !state.depots.length ? <Welcome /> : <Home />;
+  return <RootPage>{!state.mode && !state.depots.length ? <Welcome /> : <Home />}</RootPage>;
 }
 
 function useDepot() {

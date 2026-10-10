@@ -14,7 +14,7 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { useNav } from '../nav';
 import { useStore } from '../state';
 import { tr } from '../i18n';
@@ -33,11 +33,30 @@ interface Props {
   children: ReactNode;
 }
 
+// The root route switches between welcome, depot list and single depot when the mode or the
+// depots change. If that swapped the IonPage while navigating to the root (mode switch, end
+// of demo, import), Ionic would drop the new page as orphaned and leave the old screen
+// showing. So the root keeps one IonPage and the screens inside it render none of their own.
+const InRootPage = createContext(false);
+
+export function RootPage({ children }: { children: ReactNode }) {
+  return (
+    <IonPage>
+      <InRootPage.Provider value>{children}</InRootPage.Provider>
+    </IonPage>
+  );
+}
+
+/** IonPage, unless already inside the root's. */
+export function PageFrame({ children }: { children: ReactNode }) {
+  return useContext(InRootPage) ? <>{children}</> : <IonPage>{children}</IonPage>;
+}
+
 export function Page({ title, subtitle, back = true, actions, onRefresh, narrow, children }: Props) {
   const { demo, endDemo } = useStore();
   const nav = useNav();
   return (
-    <IonPage>
+    <PageFrame>
       <IonHeader translucent>
         <IonToolbar>
           {back && (
@@ -80,6 +99,6 @@ export function Page({ title, subtitle, back = true, actions, onRefresh, narrow,
           {children}
         </div>
       </IonContent>
-    </IonPage>
+    </PageFrame>
   );
 }

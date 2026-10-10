@@ -16,6 +16,8 @@ export function Settings() {
   const [pinInput, setPinInput] = useState('');
   const [newPin, setNewPin] = useState('');
   const [error, setError] = useState('');
+  // Without a PIN a grandparent device could never return to parent mode.
+  const lockable = !parent || !!state.pin || demo;
 
   const switchMode = async (mode: 'parent' | 'viewer') => {
     setError('');
@@ -39,38 +41,50 @@ export function Settings() {
 
   return (
     <Page title={tr('Einstellungen', 'Settings')} narrow>
-      <Section title={tr('Modus', 'Mode')} />
-      <IonList inset>
-        <IonItem>
-          <IonLabel>{tr('Aktuell', 'Current')}</IonLabel>
-          <IonNote slot="end">{parent ? tr('Eltern', 'Parents') : tr('Großeltern', 'Grandparents')}</IonNote>
-        </IonItem>
-        {!parent && state.pin && (
-          <IonItem>
-            <IonInput
-              label={tr('PIN für den Eltern-Modus', 'PIN for parent mode')}
-              labelPlacement="stacked"
-              type="password"
-              inputmode="numeric"
-              value={pinInput}
-              onIonInput={(e) => setPinInput(String(e.detail.value ?? ''))}
-            />
-          </IonItem>
-        )}
-        <IonItem button detail={false} onClick={() => switchMode(parent ? 'viewer' : 'parent')}>
-          <IonLabel color="primary">{parent ? tr('Zum Großeltern-Modus wechseln', 'Switch to grandparent mode') : tr('Zum Eltern-Modus wechseln', 'Switch to parent mode')}</IonLabel>
-        </IonItem>
-      </IonList>
-      <p className="list-footer">
-        {error ? (
-          <span className="error">{error}</span>
-        ) : (
-          tr(
-            'Im Eltern-Modus werden Depots angelegt, bearbeitet und geteilt. Der Großeltern-Modus zeigt nur an.',
-            'Parent mode creates, edits and shares portfolios. Grandparent mode only displays them.',
-          )
-        )}
-      </p>
+      {/* A device that got its depots by QR code belongs to the grandparents: it only displays.
+          Back to parent mode only where the parents set the device up and locked it with a PIN.
+          The demo saves nothing, so it may switch freely. */}
+      {(parent || state.pin || demo) && (
+        <>
+          <Section title={tr('Modus', 'Mode')} />
+          <IonList inset>
+            <IonItem>
+              <IonLabel>{tr('Aktuell', 'Current')}</IonLabel>
+              <IonNote slot="end">{parent ? tr('Eltern', 'Parents') : tr('Großeltern', 'Grandparents')}</IonNote>
+            </IonItem>
+            {!parent && state.pin && (
+              <IonItem>
+                <IonInput
+                  label={tr('PIN für den Eltern-Modus', 'PIN for parent mode')}
+                  labelPlacement="stacked"
+                  type="password"
+                  inputmode="numeric"
+                  value={pinInput}
+                  onIonInput={(e) => setPinInput(String(e.detail.value ?? ''))}
+                />
+              </IonItem>
+            )}
+            <IonItem button detail={false} disabled={!lockable} onClick={() => switchMode(parent ? 'viewer' : 'parent')}>
+              <IonLabel color="primary">{parent ? tr('Zum Großeltern-Modus wechseln', 'Switch to grandparent mode') : tr('Zum Eltern-Modus wechseln', 'Switch to parent mode')}</IonLabel>
+            </IonItem>
+          </IonList>
+          <p className="list-footer">
+            {error ? (
+              <span className="error">{error}</span>
+            ) : !lockable ? (
+              tr(
+                'Der Großeltern-Modus zeigt nur an. Setze vorher eine PIN, sonst gibt es auf diesem Gerät keinen Weg zurück in den Eltern-Modus.',
+                'Grandparent mode only displays. Set a PIN first, otherwise there is no way back to parent mode on this device.',
+              )
+            ) : (
+              tr(
+                'Im Eltern-Modus werden Depots angelegt, bearbeitet und geteilt. Der Großeltern-Modus zeigt nur an.',
+                'Parent mode creates, edits and shares portfolios. Grandparent mode only displays them.',
+              )
+            )}
+          </p>
+        </>
+      )}
 
       {parent && (
         <>

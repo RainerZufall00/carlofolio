@@ -1,14 +1,15 @@
-import { IonButton, IonContent, IonIcon, IonPage } from '@ionic/react';
+import { IonButton, IonContent, IonIcon } from '@ionic/react';
 import { peopleOutline, playCircleOutline, scanOutline } from 'ionicons/icons';
 import { useNav } from '../nav';
 import { useStore } from '../state';
 import { tr } from '../i18n';
+import { PageFrame } from './Page';
 
 export function Welcome() {
   const nav = useNav();
   const { setMode, startDemo } = useStore();
   return (
-    <IonPage>
+    <PageFrame>
       <IonContent fullscreen color="light">
         <div className="welcome page narrow">
           <div className="brand">
@@ -31,6 +32,6 @@ export function Welcome() {
           <p className="footnote">{tr('Alle Daten bleiben auf diesem Gerät. Kein Konto, keine Anmeldung.', 'All data stays on this device. No account, no sign-up.')}</p>
         </div>
       </IonContent>
-    </IonPage>
+    </PageFrame>
   );
 }
