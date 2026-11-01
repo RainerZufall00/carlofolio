@@ -1,7 +1,7 @@
-import { BarcodeFormat, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
+import { BarcodeFormat, BarcodeScanner, type ScanOptions } from '@capacitor-mlkit/barcode-scanning';
 import { Capacitor } from '@capacitor/core';
 import { IonButton, IonIcon, IonItem, IonList, IonTextarea } from '@ionic/react';
-import { cameraOutline } from 'ionicons/icons';
+import { cameraOutline, settingsOutline } from 'ionicons/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SHARE_URL } from '../config';
 import { useNav } from '../nav';
@@ -14,6 +14,7 @@ export function Scan() {
   const [status, setStatus] = useState('');
   const [text, setText] = useState('');
   const [noScanner, setNoScanner] = useState(false);
+  const [denied, setDenied] = useState(false);
   const started = useRef(false);
 
   const scan = useCallback(async () => {
@@ -35,13 +36,17 @@ export function Scan() {
           return;
         }
       } else {
+        // iOS asks only once: after a "Don't Allow" this returns at once, without a dialog.
+        // Changing the switch in Settings restarts the app, so there is nothing to wait for.
         const { camera } = await BarcodeScanner.requestPermissions();
-        if (camera !== 'granted' && camera !== 'limited') {
-          setStatus(tr('Bitte in den Einstellungen den Kamerazugriff für CarloFolio erlauben.', 'Please allow camera access for CarloFolio in Settings.'));
-          return;
-        }
+        const allowed = camera === 'granted' || camera === 'limited';
+        setDenied(!allowed);
+        if (!allowed) return;
       }
-      const { barcodes } = await BarcodeScanner.scan({ formats: [BarcodeFormat.QrCode] });
+      // Multitasking: otherwise the camera stays black next to another app (iPad, iPhone Duo).
+      // The native scan() reads this too; the plugin only declares it for startScan().
+      const options = { formats: [BarcodeFormat.QrCode], enableMultitaskingCameraAccess: true } as ScanOptions;
+      const { barcodes } = await BarcodeScanner.scan(options);
       const value = barcodes[0]?.rawValue;
       if (value) nav.replace({ name: 'import', code: value });
     } catch (e) {
@@ -67,12 +72,27 @@ export function Scan() {
           )}
         </div>
       )}
+      {denied && (
+        <div className="notice">
+          {tr(
+            'CarloFolio darf die Kamera noch nicht benutzen. Tippe auf „Kamera erlauben“ und schalte in den Einstellungen die Kamera ein.',
+            'CarloFolio isn’t allowed to use the camera yet. Tap “Allow camera” and turn on Camera in Settings.',
+          )}
+        </div>
+      )}
       {native && !noScanner && (
         <div className="page-actions">
-          <IonButton expand="block" size="large" onClick={scan}>
-            <IonIcon slot="start" icon={cameraOutline} />
-            {tr('QR-Code scannen', 'Scan QR code')}
-          </IonButton>
+          {denied ? (
+            <IonButton expand="block" size="large" onClick={() => void BarcodeScanner.openSettings()}>
+              <IonIcon slot="start" icon={settingsOutline} />
+              {tr('Kamera erlauben', 'Allow camera')}
+            </IonButton>
+          ) : (
+            <IonButton expand="block" size="large" onClick={scan}>
+              <IonIcon slot="start" icon={cameraOutline} />
+              {tr('QR-Code scannen', 'Scan QR code')}
+            </IonButton>
+          )}
           {status && <p className="list-footer">{status}</p>}
         </div>
       )}

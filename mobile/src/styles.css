@@ -45,12 +45,23 @@
 
 /* Content column. */
 .page {
+  padding-left: var(--ion-safe-area-left, 0px);
+  padding-right: var(--ion-safe-area-right, 0px);
   padding-bottom: calc(env(safe-area-inset-bottom) + 1.5rem);
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
 }
 .page.narrow {
   max-width: 680px;
+}
+/* .page already keeps clear of the sides; Ionic's list rows would add the same inset again. */
+.page > * {
+  --ion-safe-area-left: 0px;
+  --ion-safe-area-right: 0px;
+}
+/* The large title lines up with the centered column (the toolbar adds 4px and the safe area). */
+ion-header.narrow ion-title.title-large {
+  padding-inline-start: max(12px, calc((100% - 672px) / 2 + 12px));
 }
 /* Inset lists, tiles and notes share the same side margin as iOS grouped lists. */
 .tile,
@@ -182,6 +193,19 @@
   gap: 0.25rem 1rem;
   font-size: 0.95rem;
   color: var(--muted);
+}
+
+/* Depot rows in the overview: the grandchild large, the grandparents smaller below. */
+ion-label h2.depot-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+ion-label p.depot-sub {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text);
 }
 
 /* List rows with a value + delta on the right. */
@@ -327,23 +351,50 @@
   margin-bottom: 10px;
 }
 
-/* Two columns on tablets (iPad, Android tablets); one column on phones. */
+/* Large windows: iPad, the open iPhone Duo, Android tablets. The layout follows the space the
+   app has, never the device or orientation: it changes at runtime (folding, Split View). */
 .split-main,
 .split-side {
   min-width: 0;
 }
-@media (min-width: 900px) {
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 0 8px;
-    align-items: start;
+/* Holdings and purchases side by side under the chart. */
+@media (min-width: 700px) {
+  .page:not(.narrow) {
+    padding-left: calc(var(--ion-safe-area-left, 0px) + 16px);
+    padding-right: calc(var(--ion-safe-area-right, 0px) + 16px);
   }
-  .split-side ion-list:first-child {
-    margin-top: 0;
+  ion-header.wide ion-title.title-large {
+    padding-inline-start: 28px;
+  }
+  .split-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
   }
   .hero-value {
     font-size: 3rem;
+  }
+}
+/* Wider than tall: chart on the left, lists on the right. */
+@media (min-width: 880px) and (min-aspect-ratio: 1/1) {
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+  .split-side {
+    display: block;
+  }
+  .split-side .section-title:first-child {
+    margin-top: 0;
+  }
+}
+/* Tall enough: value and chart stay in view while the lists scroll. */
+@media (min-width: 880px) and (min-aspect-ratio: 1/1) and (min-height: 560px) {
+  .split-main {
+    position: sticky;
+    top: 8px;
   }
 }
 

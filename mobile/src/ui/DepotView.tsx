@@ -9,7 +9,7 @@ import { useNav } from '../nav';
 import { services } from '../services';
 import { usePrices, useStore } from '../state';
 import { Chart } from './Chart';
-import { Delta, Section } from './common';
+import { Delta, depotNames, Section } from './common';
 import { Page } from './Page';
 import { tr } from '../i18n';
 
@@ -42,10 +42,9 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
   const stats = asset ?? view;
   const chart = useMemo(() => sliceChart(view, asset?.ticker ?? null, range), [view, asset, range]);
 
-  // The grandchild is who the depot is for: their name on top, the grandparents below it.
+  const names = depotNames(depot);
+  const title = view.childId ? view.title : names.title || tr('Depot', 'Portfolio');
   const grandparents = depot.name.trim();
-  const kids = depot.children.map((c) => c.name.trim()).filter(Boolean);
-  const title = view.childId ? view.title : kids.length ? joinNames(kids) : grandparents || tr('Depot', 'Portfolio');
   const subtitle = title !== grandparents ? grandparents : '';
 
   return (
@@ -210,11 +209,6 @@ export function DepotView({ depot, root = false }: { depot: Depot; root?: boolea
       )}
     </Page>
   );
-}
-
-/** "Mia", "Mia & Ben", "Mia, Ben & Lea" */
-function joinNames(names: string[]): string {
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}` : names[0];
 }
 
 function sliceChart(view: PortfolioResult, ticker: string | null, range: Range): { days: number[]; values: Float64Array } {

@@ -1,1 +1,1 @@
-Die erste Version von CarloFolio: ETF-Sparpläne für die Enkel anlegen, per QR-Code mit den Großeltern teilen und gemeinsam im Blick behalten. In Euro, Franken, Pfund, Dollar und weiteren Währungen.
+Die Namen der Enkel stehen jetzt groß in der Übersicht. Wurde die Kamera einmal abgelehnt, führt die App direkt zur passenden Einstellung. Dazu eine übersichtlichere Aufteilung auf dem iPad und anderen großen Bildschirmen.

@@ -69,7 +69,7 @@ export function Page({ title, subtitle, back = true, actions, onRefresh, narrow,
         </IonToolbar>
       </IonHeader>
       <IonContent fullscreen color="light">
-        <IonHeader collapse="condense">
+        <IonHeader collapse="condense" className={narrow ? 'narrow' : 'wide'}>
           <IonToolbar color="light">
             <IonTitle size="large">{title}</IonTitle>
           </IonToolbar>

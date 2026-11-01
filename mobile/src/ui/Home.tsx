@@ -9,7 +9,7 @@ import { fmtMoney } from '../format';
 import { useNav } from '../nav';
 import { services } from '../services';
 import { usePrices, useStore } from '../state';
-import { Delta } from './common';
+import { Delta, depotNames } from './common';
 import { DepotView } from './DepotView';
 import { Page } from './Page';
 import { tr } from '../i18n';
@@ -46,6 +46,7 @@ function DepotList() {
     <Page
       title={parent ? tr('Familien-Depots', 'Family portfolios') : tr('Depots', 'Portfolios')}
       back={false}
+      narrow
       onRefresh={() => refresh(true)}
       actions={
         <IonButton onClick={() => nav.push({ name: 'settings' })} aria-label={tr('Einstellungen', 'Settings')}>
@@ -71,13 +72,14 @@ function DepotList() {
         {state.depots.map((d) => {
           const p = summaries.get(d.id)!;
           const money = (v: number) => fmtMoney(v, baseOf(d));
+          const { title, subtitle } = depotNames(d);
           return (
             <IonItem key={d.id} button detail onClick={() => nav.push({ name: 'depot', id: d.id })}>
               <IonLabel className="ion-text-wrap">
-                <h2>{d.name || tr('Unbenanntes Depot', 'Untitled portfolio')}</h2>
+                <h2 className="depot-title">{title || tr('Unbenanntes Depot', 'Untitled portfolio')}</h2>
+                {subtitle && <p className="depot-sub">{subtitle}</p>}
                 <p>
                   {d.plans.length} {d.plans.length === 1 ? tr('Sparplan', 'savings plan') : tr('Sparpläne', 'savings plans')}
-                  {d.children.length > 0 && ` · ${d.children.map((c) => c.name).join(', ')}`}
                 </p>
               </IonLabel>
               <div slot="end" className="end">

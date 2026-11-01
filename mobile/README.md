@@ -25,7 +25,8 @@ npx cap open ios           # öffnet ios/App/App.xcworkspace
 
 Das Xcode-Projekt ist universell (iPhone + iPad, `TARGETED_DEVICE_FAMILY = 1,2`): Eine App im
 App Store läuft auf beiden. Auf dem iPad sind alle Ausrichtungen und Split View/Slide Over erlaubt.
-Ab 900 px Breite (iPad quer, große Android-Tablets) zeigt die Depot-Ansicht zwei Spalten.
+Die Depot-Ansicht richtet sich nach dem verfügbaren Platz, nie nach dem Gerät: ab 700 px Breite
+stehen Anlagen und Käufe nebeneinander, ab 880 px und breiter als hoch auch Wert und Chart daneben.
 Screenshots (iPhone 6,9" und iPad 13"), Store-Texte und die Release-Checkliste liegen in
 [`store/`](store/README.md).
 

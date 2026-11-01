@@ -19,13 +19,17 @@ React 19 + TypeScript, Vite, Capacitor 8 (`@capacitor/app`, `preferences`, `file
 `haptics`), **Ionic React 9** for the native look (iOS style on iOS/iPadOS, Material on Android)
 with `@ionic/react-router` + react-router 6 (native page transitions, swipe-back, large titles,
 pull-to-refresh, inset lists, alerts/action sheets), `ionicons`,
-`@capacitor-mlkit/barcode-scanning` (QR scanning), `uqr` (QR generation), Vitest.
+`@capacitor-mlkit/barcode-scanning` (QR scanning; `mobile/patches/` sizes its iOS camera view from
+the window instead of `UIScreen.main`, applied by `patch-package` on install), `uqr` (QR generation),
+Vitest.
 No chart library (plain SVG chart), no HTTP client library. `vite.config.ts` tree-shakes unused
 Ionic components (Ionic declares no `sideEffects`).
 iOS uses CocoaPods (ML Kit has no Swift Package), deployment target 15.5. The iOS target is
 universal (iPhone + iPad); the iPad allows all orientations (Split View / Slide Over).
-Layout: one column on phones; from 900px width `.split` puts hero + chart left and
-assets + purchases right, and depot cards form a grid. Form screens use `.screen.narrow`.
+Layout follows the available space, never the device or orientation (iPhone Duo folds at runtime):
+one column on phones; from 700px width `.split-side` puts assets + purchases side by side; from
+880px and wider than tall `.split` puts hero + chart left (sticky) and the lists right. The depot
+list and form screens use `.page.narrow`.
 Android phones and tablets share one APK; no orientation lock, config changes don't restart the
 activity, camera feature is optional. Without Google Play services there is no scanner: codes go
 out via `@capacitor/share` ("Link senden") and are pasted on the Scan screen.

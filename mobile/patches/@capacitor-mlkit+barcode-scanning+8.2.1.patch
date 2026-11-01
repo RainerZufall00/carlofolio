@@ -1,0 +1,43 @@
+diff --git a/node_modules/@capacitor-mlkit/barcode-scanning/ios/Plugin/BarcodeScannerView.swift b/node_modules/@capacitor-mlkit/barcode-scanning/ios/Plugin/BarcodeScannerView.swift
+index da99803..71a20cb 100644
+--- a/node_modules/@capacitor-mlkit/barcode-scanning/ios/Plugin/BarcodeScannerView.swift
++++ b/node_modules/@capacitor-mlkit/barcode-scanning/ios/Plugin/BarcodeScannerView.swift
+@@ -29,6 +29,7 @@ public protocol BarcodeScannerViewDelegate {
+     private var torchButton: UIButton?
+     private var detectionAreaView: UIView?
+     private var detectionAreaViewFrame: CGRect?
++    private var viewSize: CGSize = .zero
+ 
+     init(implementation: BarcodeScanner, settings: ScanSettings) throws {
+         self.implementation = implementation
+@@ -171,7 +172,9 @@ public protocol BarcodeScannerViewDelegate {
+     override public func layoutSubviews() {
+         super.layoutSubviews()
+ 
+-        self.frame = UIScreen.main.bounds
++        // The window, not the screen: they differ on iPhone Duo and in iPad multitasking.
++        self.frame = self.superview?.bounds ?? self.frame
++        self.viewSize = self.bounds.size
+         self.videoPreviewLayer?.frame = self.bounds
+         if self.settings.showUIElements {
+             self.removeCancelButton()
+@@ -345,8 +348,8 @@ public protocol BarcodeScannerViewDelegate {
+     }
+ 
+     private func addDetectionAreaView() {
+-        let halfScreenWidth = UIScreen.main.bounds.width / 2
+-        let halfScreenHeight = UIScreen.main.bounds.height / 2
++        let halfScreenWidth = self.bounds.width / 2
++        let halfScreenHeight = self.bounds.height / 2
+         let width = halfScreenWidth > halfScreenHeight ? halfScreenHeight : halfScreenWidth
+         let topLeft = CGPoint(x: self.center.x - (width / 2), y: self.center.y - (width / 2))
+         let view = UIView(frame: CGRect(x: topLeft.x, y: topLeft.y, width: width, height: width))
+@@ -368,7 +371,7 @@ public protocol BarcodeScannerViewDelegate {
+     private func filterBarcodesOutsideTheDetectionArea(_ barcodes: [Barcode], imageSize: CGSize?, detectionArea: CGRect, videoOrientation: AVCaptureVideoOrientation?) -> [Barcode] {
+         return barcodes.filter { barcode in
+             if let cornerPoints = barcode.cornerPoints, let imageSize = imageSize {
+-                let screenSize = CGSize(width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height)
++                let screenSize = self.viewSize
+                 let normalizedCornerPoints = BarcodeScannerHelper.normalizeCornerPoints(cornerPoints: cornerPoints,
+                                                                                         imageSize: imageSize, screenSize: screenSize, videoOrientation: videoOrientation)
+ 

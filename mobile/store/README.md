@@ -145,6 +145,26 @@ Achtung: ML Kit hat keinen arm64-Simulator-Teil, und die iOS-27-Simulatoren füh
 mehr aus. Für den Simulator deshalb eine Kopie des iOS-Projekts ohne
 `CapacitorMlkitBarcodeScanning` im Podfile bauen (Scanner fehlt dann, alles andere läuft).
 
+## iPhone Duo
+
+Stand Oktober 2026 ([Apple](https://developer.apple.com/iphone-duo/prepare/)):
+
+- iOS-27-SDK: Die App füllt den Innenbildschirm fast ganz, lässt aber den Statusbalken rechts frei.
+- iOS-27.1-SDK: randlos. Dafür mit Xcode 27.1 oder neuer archivieren.
+- Simulator: `xcodebuild -downloadPlatform iOS` lädt unter Xcode 27.2 eine eigene Duo-Laufzeit
+  (`iOS-27-2-iPhone19-4`, der Download läuft nach der normalen 27.2-Laufzeit noch weiter). Nur sie
+  passt zum Gerät: `xcrun simctl create "iPhone Duo" com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
+  com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4`.
+- Aufklappen geht nur von Hand: Xcode → Open Developer Tool → Device Hub, Tasten unten im Fenster.
+- Außen 466 × 678 pt (1398 × 2034 px), innen 669 × 951 pt (2007 × 2853 px), Innenbildschirm aufnehmen
+  mit `xcrun simctl io <id> screenshot --display=LCD-1 datei.png`. Die Statusleiste liegt rechts
+  (außen, innen quer) oder oben (innen hoch). Rohbilder: `screenshots-src/de/d_*.png`.
+- Simulator-PNGs haben einen Alphakanal, den App Store Connect ablehnt: Zum Hochladen als JPEG
+  ausgeben (`sips -s format jpeg`), Ablage `screenshots/de-DE/iPhone-Duo-outer|inner/`.
+- Ab April 2027 verlangt App Store Connect iPhone-Duo-Screenshots. Wer sie früher einreicht, bekommt
+  das Duo-Abzeichen auf der Produktseite. Maße:
+  [Screenshot-Spezifikation](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
+
 ## Yahoo Finance und die App-Prüfung
 
 Die App lädt Kurse standardmäßig über inoffizielle Yahoo-Endpunkte. Yahoo bietet dafür keine
