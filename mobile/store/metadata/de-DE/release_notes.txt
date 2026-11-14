@@ -1,1 +1,4 @@
-Die Namen der Enkel stehen jetzt groß in der Übersicht. Wurde die Kamera einmal abgelehnt, führt die App direkt zur passenden Einstellung. Dazu eine übersichtlichere Aufteilung auf dem iPad und anderen großen Bildschirmen.
+• Namen der Enkel groß in der Übersicht
+• Hilfe, wenn die Kamera abgelehnt wurde
+• Bessere Aufteilung auf dem iPad
+• Unterstützung für iPhone Duo

@@ -1,1 +1,4 @@
-The grandchildren’s names now appear large in the overview. If camera access was declined, the app takes you straight to the right setting. Plus a clearer layout on iPad and other large screens.
+• Grandchildren’s names large in the overview
+• Help if camera access was declined
+• Better layout on iPad
+• iPhone Duo support
