@@ -1,10 +1,12 @@
 import { App as CapApp } from '@capacitor/app';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { demoDepot } from './core/demo';
 import { requiredSymbols } from './core/engine';
 import { type AppState, EMPTY_STATE, loadState, saveState, type Mode } from './core/storage';
 import type { Depot } from './core/types';
 import { configKey, configure, services } from './services';
+import { reducedMotion } from './ui/motion';
 
 // --- Navigation ---------------------------------------------------------------------------
 
@@ -51,6 +53,22 @@ interface PriceStatus {
   /** Symbols that could not be refreshed in the last attempt. */
   failed: string[];
   refresh(force?: boolean): Promise<void>;
+}
+
+type NavDir = 'push' | 'pop' | 'fade';
+
+type ViewTransitionDoc = Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } };
+
+/** Runs a DOM update as an animated view transition (slide for push/pop) where supported. */
+function transition(dir: NavDir, apply: () => void) {
+  const doc = document as ViewTransitionDoc;
+  if (!doc.startViewTransition || reducedMotion()) return apply();
+  const root = document.documentElement;
+  root.dataset.nav = dir;
+  const t = doc.startViewTransition(apply);
+  // The update itself always runs; only the animation can be skipped (e.g. app in background).
+  t.ready.catch(() => undefined);
+  t.finished.finally(() => delete root.dataset.nav);
 }
 
 const NavCtx = createContext<Nav>(null!);
@@ -107,16 +125,37 @@ export function Providers({ children }: { children: ReactNode }) {
   }, [flush]);
   // Navigation
   const [stack, setStack] = useState<Screen[]>([{ name: 'home' }]);
+  const stackRef = useRef(stack);
+  stackRef.current = stack;
+  // Scroll offset of each screen below the top one, restored when it is shown again.
+  const scrolls = useRef<number[]>([]);
+  const go = useCallback((dir: NavDir, next: (st: Screen[]) => Screen[]) => {
+    const prev = stackRef.current;
+    const st = next(prev);
+    if (st === prev) return;
+    stackRef.current = st; // a second tap before the transition commits builds on this one
+    const apply = () => {
+      flushSync(() => setStack(st));
+      if (dir === 'push') {
+        scrolls.current[prev.length - 1] = window.scrollY;
+        window.scrollTo(0, 0);
+      } else {
+        window.scrollTo(0, dir === 'pop' ? (scrolls.current[st.length - 1] ?? 0) : 0);
+      }
+      scrolls.current.length = st.length - 1;
+    };
+    transition(dir, apply);
+  }, []);
   const nav = useMemo<Nav>(
     () => ({
       screen: stack[stack.length - 1],
       depth: stack.length,
-      push: (s) => setStack((st) => [...st, s]),
-      replace: (s) => setStack((st) => [...st.slice(0, -1), s]),
-      back: () => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)),
-      reset: (s) => setStack([s]),
+      push: (s) => go('push', (st) => [...st, s]),
+      replace: (s) => go('fade', (st) => [...st.slice(0, -1), s]),
+      back: () => go('pop', (st) => (st.length > 1 ? st.slice(0, -1) : st)),
+      reset: (s) => go('fade', () => [s]),
     }),
-    [stack],
+    [stack, go],
   );
   const store = useMemo<Store>(
     () => ({
@@ -136,31 +175,60 @@ export function Providers({ children }: { children: ReactNode }) {
         flush();
         setDemo(true);
         setState({ ...EMPTY_STATE, mode: 'parent', depots: [demoDepot()] });
-        setStack([{ name: 'home' }]);
+        go('fade', () => [{ name: 'home' }]);
       },
       endDemo: () => {
         setDemo(false);
-        setStack([{ name: 'home' }]);
+        go('fade', () => [{ name: 'home' }]);
         void loadState().then(setState);
       },
     }),
-    [state, ready, update, demo, flush],
+    [state, ready, update, demo, flush, go],
   );
 
-  const stackRef = useRef(stack);
-  stackRef.current = stack;
   useEffect(() => {
+    const pushImport = (code: string) => go('push', (st) => [...st, { name: 'import', code }]);
     const subs = [
       CapApp.addListener('backButton', () => {
-        if (stackRef.current.length > 1) setStack((st) => st.slice(0, -1));
+        if (stackRef.current.length > 1) go('pop', (st) => st.slice(0, -1));
         else void CapApp.minimizeApp();
       }),
-      CapApp.addListener('appUrlOpen', ({ url }) => setStack((st) => [...st, { name: 'import', code: url }])),
+      CapApp.addListener('appUrlOpen', ({ url }) => pushImport(url)),
     ];
     CapApp.getLaunchUrl()
-      .then((r) => r?.url && setStack((st) => [...st, { name: 'import', code: r.url }]))
+      .then((r) => r?.url && pushImport(r.url))
       .catch(() => undefined);
     return () => subs.forEach((p) => p.then((h) => h.remove()));
+  }, [go]);
+
+  // iOS: swipe in from the left edge to go back.
+  useEffect(() => {
+    let start: { x: number; y: number } | null = null;
+    const onStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      start = e.touches.length === 1 && t.clientX < 24 && stackRef.current.length > 1 ? { x: t.clientX, y: t.clientY } : null;
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (!start) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x;
+      if (dx > 70 && Math.abs(t.clientY - start.y) < dx * 0.6) go('pop', (st) => st.slice(0, -1));
+      start = null;
+    };
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchend', onEnd);
+    return () => {
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchend', onEnd);
+    };
+  }, [go]);
+
+  // Content scrolled under the header: the header turns into a glass bar.
+  useEffect(() => {
+    const root = document.documentElement;
+    const onScroll = () => root.classList.toggle('scrolled', window.scrollY > 4);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   // Price source: the parent's choice from the settings, or the offline demo source.

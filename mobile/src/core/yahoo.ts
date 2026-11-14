@@ -124,18 +124,24 @@ export class YahooProvider implements PriceProvider {
     if (!symbols.length && !isIsin(q)) symbols.push(q); // plain ticker typed in
     // Verify the best few in parallel: confirms there is price data and yields currency and name.
     const checked = await Promise.allSettled(
-      symbols.slice(0, 4).map(async (symbol): Promise<Listing> => {
-        const { meta = {} } = await this.chart(symbol, 'range=5d&interval=1d');
-        return {
+      symbols.slice(0, 4).map(async (symbol) => {
+        const result = await this.chart(symbol, 'range=1mo&interval=1d');
+        const { meta = {} } = result;
+        const listing: Listing = {
           symbol,
           name: meta.longName || meta.shortName || symbol,
           currency: meta.currency || 'EUR',
           exchange: meta.fullExchangeName || meta.exchangeName || '',
           price: meta.regularMarketPrice ?? null,
         };
+        return { listing, closes: parseChart(result, symbol, 0, 0).days.length };
       }),
     );
-    const listings = checked.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+    const found = checked.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+    // Some listings (e.g. Stuttgart "IE00….SG" fund entries) have a live price but no daily
+    // closes, so no purchase could ever be booked. Prefer any listing with a history.
+    const withHistory = found.filter((f) => f.closes > 0);
+    const listings = (withHistory.length ? withHistory : found).map((f) => f.listing);
     if (!listings.length && checked.length) {
       const err = checked.find((r) => r.status === 'rejected') as PromiseRejectedResult;
       if (err.reason instanceof ProviderError && err.reason.kind !== 'not_found') throw err.reason;

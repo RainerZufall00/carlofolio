@@ -8,6 +8,8 @@ import { services } from '../services';
 import { useNav, usePrices, useStore } from '../state';
 import { Chart } from './Chart';
 import { Delta, Header, Segmented } from './common';
+import { haptic, useAnimatedNumber } from './motion';
+import { PullToRefresh } from './PullToRefresh';
 
 type Range = '1M' | '6M' | '1J' | 'MAX';
 const RANGE_DAYS: Record<Range, number> = { '1M': 31, '6M': 183, '1J': 366, MAX: Infinity };
@@ -37,9 +39,10 @@ export function DepotView({ depot }: { depot: Depot }) {
 
   const chart = useMemo(() => sliceChart(view, asset?.ticker ?? null, range), [view, asset, range]);
   const stale = failed.length > 0;
+  const shownValue = useAnimatedNumber(stats.value);
 
   return (
-    <div className="screen">
+    <PullToRefresh onRefresh={() => refresh(true)}>
       <Header
         title={depot.name || 'Depot'}
         back={parent}
@@ -94,7 +97,7 @@ export function DepotView({ depot }: { depot: Depot }) {
           {views.length > 1 && (
             <div className="chips" role="tablist" aria-label="Depot">
               {views.map((v) => (
-                <button key={v.childId ?? 'all'} role="tab" aria-selected={v === view} className={v === view ? 'chip active' : 'chip'} onClick={() => { setViewId(v.childId); setTicker(null); }}>
+                <button key={v.childId ?? 'all'} role="tab" aria-selected={v === view} className={v === view ? 'chip active' : 'chip'} onClick={() => { if (v !== view) haptic.tap(); setViewId(v.childId); setTicker(null); }}>
                   {v.childId ? v.title : 'Alle'}
                 </button>
               ))}
@@ -105,7 +108,7 @@ export function DepotView({ depot }: { depot: Depot }) {
             <div className="split-main">
               <section className="card hero">
                 <div className="hero-label">{asset ? asset.name : 'Aktueller Wert'}</div>
-                <div className="hero-value">{fmtEur(stats.value)}</div>
+                <div className="hero-value">{fmtEur(shownValue)}</div>
                 <div className="hero-row">
                   <span>Eingezahlt {fmtEur(stats.invested)}</span>
                   <Delta abs={stats.returnAbs} pct={stats.returnPct} fmt={fmtEur} />
@@ -126,7 +129,7 @@ export function DepotView({ depot }: { depot: Depot }) {
                 <ul className="list">
                   {view.assets.map((a) => (
                     <li key={a.ticker}>
-                      <button className={`row ${ticker === a.ticker ? 'selected' : ''}`} onClick={() => setTicker(ticker === a.ticker ? null : a.ticker)} aria-pressed={ticker === a.ticker}>
+                      <button className={`row ${ticker === a.ticker ? 'selected' : ''}`} onClick={() => { haptic.tap(); setTicker(ticker === a.ticker ? null : a.ticker); }} aria-pressed={ticker === a.ticker}>
                         <div className="row-main">
                           <div className="row-title">{a.name}</div>
                           <div className="row-sub">
@@ -175,7 +178,7 @@ export function DepotView({ depot }: { depot: Depot }) {
           </p>
         </>
       )}
-    </div>
+    </PullToRefresh>
   );
 }
 

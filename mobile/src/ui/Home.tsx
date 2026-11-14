@@ -8,6 +8,7 @@ import { services } from '../services';
 import { useNav, usePrices, useStore } from '../state';
 import { Delta, Header } from './common';
 import { DepotView } from './DepotView';
+import { PullToRefresh } from './PullToRefresh';
 
 export function Home() {
   const { state } = useStore();
@@ -18,7 +19,7 @@ export function Home() {
 function DepotList() {
   const nav = useNav();
   const { state, saveDepot } = useStore();
-  const { version } = usePrices();
+  const { version, refresh } = usePrices();
   const parent = state.mode === 'parent';
 
   // Totals only (no charts): cheap even for many depots.
@@ -37,7 +38,7 @@ function DepotList() {
   };
 
   return (
-    <div className="screen">
+    <PullToRefresh onRefresh={() => refresh(true)}>
       <Header
         title={parent ? 'Familien-Depots' : 'Depots'}
         subtitle={state.depots.length > 1 ? `Zusammen ${fmtEur(total)}` : undefined}
@@ -89,6 +90,6 @@ function DepotList() {
           <ScanLine size={20} /> QR-Code scannen
         </button>
       </div>
-    </div>
+    </PullToRefresh>
   );
 }

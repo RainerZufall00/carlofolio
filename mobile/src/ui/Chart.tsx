@@ -77,6 +77,7 @@ export function Chart({ days, values, label }: Props) {
 
   const n = days.length;
   const last = n ? values[n - 1] : 0;
+  const drawKey = `${label}|${n ? days[0] : 0}|${n}`;
   return (
     <div
       ref={box}
@@ -104,8 +105,9 @@ export function Chart({ days, values, label }: Props) {
               {fmtMonth(days[l.i])}
             </text>
           ))}
-          <path className="chart-area" d={geo.area} />
-          <path className="chart-line" d={geo.line} />
+          {/* Keyed by the data, not the size: a new range or series draws in, a resize doesn't. */}
+          <path key={`a${drawKey}`} className="chart-area" d={geo.area} />
+          <path key={`l${drawKey}`} className="chart-line" d={geo.line} pathLength={1} />
           {hover != null && (
             <g>
               <line className="chart-cross" x1={geo.x(hover)} x2={geo.x(hover)} y1={PAD.top} y2={PAD.top + geo.plotH} />
