@@ -8,7 +8,12 @@ Cloud-Sessions laufen auf Linux und können kein iOS bauen. Der Web-Teil läuft 
 - GitHub Actions baut Android bei jedem Push (`android.yml`) und iOS **nur bei Pull Requests** (`ios.yml`,
   Simulator-Build mit Xcode 27.2), weil das Repo privat ist und macOS-Minuten knapp sind. Änderungen am iOS-Teil
   oder an Plugins also per PR einreichen und den `iOS`-Check abwarten, bevor die Arbeit als fertig gilt.
-- TestFlight- und App-Store-Builds macht Xcode Cloud, nur von Hand in App Store Connect gestartet.
-  `mobile/ios/App/ci_scripts/ci_post_clone.sh` installiert Node 22 und CocoaPods und führt `npm ci` und
-  `npm run sync -- ios` aus (Web-Build, `cap sync`, `pod install`). Die Build-Nummer vergibt Xcode Cloud.
+- TestFlight- und App-Store-Builds macht GitHub Actions: `.github/workflows/testflight.yml`, von Hand gestartet
+  (Actions → TestFlight → Run workflow; `gh workflow run testflight.yml -f version=1.2.3`). Der Workflow macht
+  `npm ci` und `npm run sync -- ios` (Web-Build, `cap sync`, `pod install`) und ruft dann
+  `mobile/ios/App/ci_scripts/testflight.sh` auf: archivieren, mit den eigenen Zertifikaten signieren
+  (Repo-Secrets), Signatur prüfen, hochladen. Build-Nummer = UTC-Zeit `yyMMddHHmm`. Ist die Version im Projekt
+  schon freigegeben, eine neue angeben. Ein Lauf kostet rund 10 der ~200 freien macOS-Minuten im Monat.
+  Nicht Xcode Cloud: dessen Cloud-Zertifikat scheitert am Umlaut im Kontonamen (ITMS-90035);
+  `ci_post_clone.sh` ist nur noch ein Überbleibsel dafür.
 - Neue Capacitor-Plugins brauchen danach nichts weiter: `cap sync` nimmt sie in die Pods auf.
