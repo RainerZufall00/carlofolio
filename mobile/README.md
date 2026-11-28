@@ -45,6 +45,15 @@ npx cap open android       # Android Studio → Run, oder Build → Generate Sig
 
 Eine signierte APK kann direkt installiert werden (Sideloading). Für den Play Store ein AAB erzeugen.
 
+**Release mit APK:** Actions → Android → *Run workflow* mit einer Version (z. B. `1.2`). Das legt den Tag
+`v1.2` und ein GitHub-Release mit der signierten `carlofolio-1.2.apk` an; Release Notes aus
+`store/metadata/*/release_notes.txt`. Auf dem Handy die APK öffnen und die Installation aus dem Browser bzw.
+Dateimanager erlauben; spätere Releases installieren sich als Update darüber. Signiert wird mit dem Schlüssel aus
+den Repo-Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`. Den Keystore außerhalb von GitHub aufbewahren: Ohne denselben Schlüssel gibt es keine
+Updates mehr, nur Deinstallieren (löscht die Depots auf dem Gerät) und neu installieren. Eine Debug-APK lässt sich
+ebenfalls nicht mit der signierten überschreiben.
+
 Tablets: Dieselbe APK läuft auf Android-Handys und -Tablets (keine feste Ausrichtung, Drehen und
 Split-Screen ohne Neustart, ab 900 px Breite zweispaltig). Die Kamera ist optional deklariert,
 damit Tablets ohne Kamera nicht aus dem Play Store gefiltert werden. Geräte ohne Google-Dienste

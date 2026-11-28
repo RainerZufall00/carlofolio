@@ -7,9 +7,10 @@ android {
         applicationId "de.carlofolio.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // CI passes the run number so each build installs as an update over the previous one.
+        // CI passes a growing number so each build installs as an update over the previous one.
         versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
-        versionName "1.1"
+        // A release run of .github/workflows/android.yml may pass its own version.
+        versionName System.getenv('VERSION_NAME') ?: "1.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

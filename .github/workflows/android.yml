@@ -1,31 +1,65 @@
 # Builds the Android app (APK) on GitHub's runners, which have the Android SDK preinstalled.
-# Result: Actions → this run → Artifacts → "carlofolio-android" (zip with the APK).
 #
-# Without secrets you get a debug APK (fine for your own devices). For a signed release APK
-# (needed to hand out updates that install over each other, and for Play), add the repository
-# secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+# On every push: Actions → this run → Artifacts → "carlofolio-android" (zip with the APK).
+#
+# Release: Actions → Android → Run workflow with a version (e.g. 1.2), or
+# `gh workflow run android.yml -f version=1.2`. Creates the tag v1.2 on the chosen branch's commit and a
+# GitHub release with the signed APK (carlofolio-1.2.apk) to install directly on phones; the notes come from
+# mobile/store/metadata/{de-DE,en-US}/release_notes.txt.
+#
+# Signing: repository secrets ANDROID_KEYSTORE_BASE64 (keystore file, base64), ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. With them every build is a signed release APK; without them a push
+# gives a debug APK and a release run fails. Keep a copy of the keystore: an APK signed with another key
+# doesn't install over the app, only after uninstalling it (which deletes the depots on the phone).
 name: Android
 
 on:
   push:
     paths: ['mobile/**', '.github/workflows/android.yml']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. 1.2 (empty: only build the APK, as on every push)'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
 
+# A push cancels the previous push build, never a release run.
 concurrency:
-  group: android-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-${{ github.ref }}-${{ inputs.version || 'push' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   apk:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     defaults:
       run:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="${VERSION#v}"
+          [ -n "$VERSION" ] || exit 0
+          if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            echo "::error::Version must look like 1.2 or 1.2.3, got '$VERSION'"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::Tag v$VERSION already exists"
+            exit 1
+          fi
+          echo "VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
         with:
@@ -51,28 +85,41 @@ jobs:
         id: keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RELEASE: ${{ steps.version.outputs.tag != '' }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "path=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+          elif [ "$RELEASE" = true ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_BASE64 is missing: a release needs the signed APK (see the top of android.yml)"
+            exit 1
           fi
 
       - name: Build APK
         working-directory: mobile/android
         env:
-          VERSION_CODE: ${{ github.run_number }}
           ANDROID_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
+          # Minutes since 1970: grows with every build, so each APK installs as an update (also over the
+          # earlier ones numbered by run), and stays far below Android's limit of 2100000000.
+          export VERSION_CODE=$(( $(date +%s) / 60 ))
+          NAME="carlofolio-${TAG#v}"
+          [ -n "$TAG" ] || NAME="carlofolio-${{ github.run_number }}"
           chmod +x gradlew
           if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
             ./gradlew --no-daemon assembleRelease
-            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/carlofolio-${{ github.run_number }}.apk"
+            APK=app/build/outputs/apk/release/app-release.apk
+            # Fails if the APK isn't signed, e.g. with a wrong key alias.
+            APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+            "$APKSIGNER" verify --print-certs "$APK"
+            cp "$APK" "$RUNNER_TEMP/$NAME.apk"
           else
             ./gradlew --no-daemon assembleDebug
-            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/carlofolio-${{ github.run_number }}-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$NAME-debug.apk"
           fi
 
       - uses: actions/upload-artifact@v4
@@ -81,3 +128,38 @@ jobs:
           path: ${{ runner.temp }}/carlofolio-*.apk
           if-no-files-found: error
           retention-days: 30
+
+  # Only this job may write to the repository, the build doesn't need to.
+  release:
+    needs: apk
+    if: needs.apk.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: carlofolio-android
+          path: apk
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.apk.outputs.tag }}
+        run: |
+          NOTES=mobile/store/metadata
+          {
+            echo "## Neu"
+            cat "$NOTES/de-DE/release_notes.txt"
+            echo
+            echo "## New"
+            cat "$NOTES/en-US/release_notes.txt"
+            echo
+            echo "Android: \`carlofolio-${TAG#v}.apk\` auf dem Handy öffnen und installieren /"
+            echo "open on the phone and install."
+          } > notes.md
+          # Tags made with GITHUB_TOKEN start no further workflow run.
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "CarloFolio ${TAG#v}" \
+            --notes-file notes.md apk/*.apk
