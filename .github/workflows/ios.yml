@@ -1,11 +1,14 @@
 # Compiles the iOS app for the simulator, without signing – the check for
 # changes made in cloud sessions, which can't build iOS themselves.
-# Only on pull requests (and by hand): the repo is private, and macOS minutes
-# count ten times against the free 2,000 a month. TestFlight and App Store
-# builds come from Xcode Cloud (mobile/ios/App/ci_scripts/ci_post_clone.sh).
+# Runs on every push that touches the app: the repo is public, so GitHub-hosted
+# macOS runners cost nothing. Pull requests only trigger it from forks (a push
+# to a branch here already did). TestFlight and App Store builds come from
+# testflight.yml.
 name: iOS
 
 on:
+  push:
+    paths: ['mobile/**', '.github/workflows/ios.yml']
   pull_request:
     paths: ['mobile/**', '.github/workflows/ios.yml']
   workflow_dispatch:
@@ -19,11 +22,12 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: xcode-27
     timeout-minutes: 40
     env:
       # Pinned, so a new Xcode on the runner doesn't turn builds red overnight.
-      # Raise it together with the Xcode used in Xcode Cloud.
+      # Raise it together with the Xcode in testflight.yml.
       XCODE_APP: /Applications/Xcode_27.2.app
       LANG: en_US.UTF-8
     defaults:
@@ -50,7 +54,7 @@ jobs:
 
       - run: pod --version || sudo gem install cocoapods
 
-      # Web build, `cap sync` and `pod install` – as in Xcode Cloud.
+      # Web build, `cap sync` and `pod install` – as in testflight.yml.
       - run: npm ci
       - run: npm run sync -- ios
 

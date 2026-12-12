@@ -15,7 +15,7 @@
 #                            App Store Connect API key (role Admin), .p8 as text
 #   APPLE_TEAM_ID
 #
-# The repo is private: a run costs about 10 of the ~200 free macOS minutes a month.
+# The repo is public, so the macOS runner costs nothing.
 name: TestFlight
 
 on:
