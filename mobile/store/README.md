@@ -1,176 +1,174 @@
-# App-Store-Release
+# App Store release
 
-Alles, was App Store Connect für CarloFolio 1.0 braucht, auf **Deutsch und Englisch**. Die Texte
-liegen im Format von [fastlane deliver](https://docs.fastlane.tools/actions/deliver/) unter
-`metadata/`, lassen sich aber genauso per Copy & Paste eintragen.
+Everything App Store Connect needs for CarloFolio, in **German and English**. The texts are in
+[fastlane deliver](https://docs.fastlane.tools/actions/deliver/) format under `metadata/`, but can
+just as well be copied and pasted.
 
 ```
 store/
-├── metadata/de-DE/        Name, Untertitel, Beschreibung, Keywords, Werbetext, URLs, Neuerungen
-├── metadata/en-US/        dasselbe auf Englisch (en-GB: Kopie für den britischen Store)
-├── metadata/review_information/notes.txt   Hinweise für die App-Prüfung (Englisch)
-├── screenshots/<de-DE|en-US>/   nicht im Repo: `python3 store/render.py` erzeugt sie
-│   ├── iPhone-6.9/        7 Bilder, 1320 x 2868
-│   ├── iPhone-6.3/        7 Bilder, 1206 x 2622 (das Feld „6,1″ oder 6,3″“)
-│   ├── iPad-13/           3 Bilder, 2064 x 2752
-│   ├── Header-21x9/       Kopfzeile der Produktseite, 3840 x 1646
-│   └── Search-3x2/        Bild für Suchergebnisse, 3840 x 2560
-├── screenshots-src/<de|en>/  Roh-Screenshots aus dem Simulator (echte Kurse, Beispieldaten)
-└── render.py              erzeugt screenshots/ aus screenshots-src/ (Rahmen, Überschriften)
+├── metadata/de-DE/        name, subtitle, description, keywords, promotional text, URLs, release notes
+├── metadata/en-US/        the same in English (en-GB: copy for the British store)
+├── metadata/review_information/notes.txt   notes for App Review (English)
+├── screenshots/<de-DE|en-US>/   not in the repo: `python3 store/render.py` creates them
+│   ├── iPhone-6.9/        7 images, 1320 x 2868
+│   ├── iPhone-6.3/        7 images, 1206 x 2622 (the "6.1" or 6.3"" field)
+│   ├── iPad-13/           3 images, 2064 x 2752
+│   ├── Header-21x9/       product page header, 3840 x 1646
+│   └── Search-3x2/        search results image, 3840 x 2560
+├── screenshots-src/<de|en>/  raw simulator screenshots (real prices, sample data)
+└── render.py              creates screenshots/ from screenshots-src/ (frames, headlines)
 ```
 
-## Vor dem Einreichen (offen)
+## Checklist
 
-- [ ] **Datenschutzerklärung:** In `PRIVACY.md` unter „Verantwortlicher“ Name, Anschrift und
-      E-Mail eintragen. Ohne Kontakt lehnt Apple die Datenschutz-URL ab.
-- [ ] **Support-URL:** `docs/index.html` verlinkt jetzt „Hilfe & Kontakt“ auf die GitHub-Issues
-      (zweisprachig). Prüfen, ob die Issues im Repo aktiviert sind, oder zusätzlich eine E-Mail
-      eintragen. GitHub Pages muss aktiv sein.
-- [ ] `metadata/copyright.txt`: `[Name]` ersetzen.
-- [ ] `metadata/review_information/`: Vorname, Nachname, E-Mail, Telefon für Rückfragen der Prüfer.
-- [ ] Bundle-ID `de.carlofolio.app` unter developer.apple.com → *Identifiers* registrieren und die App in
-      App Store Connect anlegen (Team `W43R8T87ML` ist im Xcode-Projekt eingetragen).
-- [x] Nach der Freigabe: App-Store-Link in `docs/i/index.html` eintragen (Fallback der Teilen-Links).
+- [ ] **Privacy policy:** enter name, address and email under "Verantwortlicher" / "Controller" in
+      `PRIVACY.md`. Apple rejects a privacy URL without a contact.
+- [ ] **Support URL:** `docs/index.html` links "Help & contact" to the GitHub issues (bilingual).
+      Check that issues are enabled in the repo, or add an email address as well.
+- [ ] `metadata/copyright.txt`: replace `[Name]`.
+- [ ] `metadata/review_information/`: first name, last name, email, phone for reviewers' questions.
+- [x] Register the bundle ID `de.carlofolio.app` under developer.apple.com → *Identifiers* and create
+      the app in App Store Connect (team `W43R8T87ML` is set in the Xcode project).
+- [x] GitHub Pages active (*Settings → Pages → branch `main`, folder `/docs`*).
+- [x] After approval: App Store link in `docs/i/index.html` (fallback of the share links).
 
-## App Store Connect: Angaben
+## App Store Connect: details
 
-| Feld | Wert |
+| Field | Value |
 |---|---|
-| Primärsprache | Deutsch; zusätzliche Lokalisierungen: Englisch (USA), Englisch (UK) |
-| Bundle-ID / SKU | `de.carlofolio.app` / `carlofolio` |
-| Kategorie | Finanzen (sekundär: Lifestyle) |
-| Preis | Kostenlos, keine In-App-Käufe |
-| Verfügbarkeit | Alle Länder. Jedes Depot hat seine eigene Währung (20 Währungen, Vorgabe nach Geräteregion) |
-| Geräte | iPhone und iPad (Mac mit Apple Silicon: „Designed for iPad“ abwählen, ungetestet) |
-| Version | 1.0 (Build 3), `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` im Xcode-Projekt |
-| Exportkonformität | Keine eigene Verschlüsselung; `ITSAppUsesNonExemptEncryption = false` ist gesetzt |
-| Inhaltsrechte | „Enthält Inhalte Dritter“: **Ja** (Börsenkurse von Yahoo Finance bzw. EODHD, zur Laufzeit vom Gerät geladen). Die Folgefrage nach den nötigen Rechten musst du selbst wahrheitsgemäß beantworten; für Yahoo gibt es keine offizielle Lizenz (siehe Abschnitt Yahoo unten) |
+| Primary language | German; additional localizations: English (U.S.), English (U.K.) |
+| Bundle ID / SKU | `de.carlofolio.app` / `carlofolio` |
+| Category | Finance (secondary: Lifestyle) |
+| Price | Free, no in-app purchases |
+| Availability | All countries. Each portfolio has its own currency (20 currencies, default from the device region) |
+| Devices | iPhone and iPad (Mac with Apple silicon: deselect "Designed for iPad", untested) |
+| Version | `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in the Xcode project |
+| Export compliance | No own encryption; `ITSAppUsesNonExemptEncryption = false` is set |
+| Content rights | "Contains third-party content": **Yes** (market prices from Yahoo Finance or EODHD, loaded by the device at runtime). Answer the follow-up question about the necessary rights truthfully yourself; Yahoo offers no official license (see the Yahoo section below) |
 
-### Altersfreigabe
+### Age rating
 
-Alle Fragen mit „Nein“ / „Keine“ beantworten → **4+**. Keine Glücksspiele, keine
-nutzergenerierten Inhalte, kein uneingeschränkter Webzugriff, keine Käufe.
+Answer every question with "No" / "None" → **4+**. No gambling, no user-generated content, no
+unrestricted web access, no purchases.
 
-### App-Datenschutz („Nährwertangaben“)
+### App privacy ("nutrition labels")
 
-**„Keine Daten erfasst“** (Data Not Collected). Begründung, falls Apple fragt:
+**"Data Not Collected".** Reasoning, in case Apple asks:
 
-- Es gibt keinen Server des Entwicklers, kein Konto, keine Analyse, keine Werbung.
-- Depots und Einstellungen verlassen das Gerät nur, wenn die Nutzerin sie selbst per QR-Code
-  oder Link teilt (Daten im URL-Fragment, gehen nicht an einen Server).
-- Kursabfragen gehen direkt vom Gerät an Yahoo Finance bzw. EODHD und enthalten nur
-  Wertpapierkennungen, keine Nutzerdaten; der Entwickler erhält davon nichts.
+- There is no developer server, no account, no analytics, no advertising.
+- Portfolios and settings only leave the device when the user shares them herself by QR code or
+  link (data in the URL fragment, never sent to a server).
+- Price requests go straight from the device to Yahoo Finance or EODHD and contain only security
+  identifiers, no user data; the developer receives none of it.
 
-Das Privacy-Manifest der App (`ios/App/App/PrivacyInfo.xcprivacy`) erklärt dazu die genutzten
-„Required Reason APIs“: UserDefaults (CA92.1, `@capacitor/preferences`) und Datei-Zeitstempel
-(C617.1, `@capacitor/filesystem`). ML Kit und Capacitor bringen eigene Manifeste mit.
+The app's privacy manifest (`ios/App/App/PrivacyInfo.xcprivacy`) declares the "Required Reason
+APIs" in use: UserDefaults (CA92.1, `@capacitor/preferences`) and file timestamps (C617.1,
+`@capacitor/filesystem`). ML Kit and Capacitor ship their own manifests.
 
-### Hinweise für die Prüfung
+### Notes for App Review
 
-Stehen in `metadata/review_information/notes.txt` (Englisch). Kern: Kein Login nötig, der
-Demo-Modus („Erst einmal ausprobieren (Demo)“) zeigt alles ohne Netz; die App ist kein Broker.
+In `metadata/review_information/notes.txt` (English). Gist: no login needed, demo mode
+("Try it first (demo)") shows everything without a network; the app is not a broker.
 
-### Sprachen in App Store Connect
+### Languages in App Store Connect
 
-1. *App-Informationen* → oben rechts Sprache → **Englisch (USA)** hinzufügen, Name und Untertitel
-   aus `metadata/en-US/` eintragen. Optional **Englisch (UK)** mit denselben Texten (`en-GB/`),
-   damit der britische Store nicht die deutsche Fassung zeigt.
-2. In der Version 1.0 pro Sprache Beschreibung, Keywords, Werbetext, Neuerungen, URLs und die
-   Screenshots aus `screenshots/<locale>/` eintragen.
+1. *App Information* → language at the top right → add **English (U.S.)**, enter name and subtitle
+   from `metadata/en-US/`. Optionally **English (U.K.)** with the same texts (`en-GB/`), so the
+   British store doesn't show the German version.
+2. In the version, enter description, keywords, promotional text, release notes, URLs and the
+   screenshots from `screenshots/<locale>/` per language.
 
-Die App selbst folgt der Gerätesprache: Deutsch auf deutschen Geräten, sonst Englisch
-(`src/i18n.ts`). `CFBundleLocalizations` (de, en) sorgt dafür, dass der App Store beide Sprachen
-anzeigt und die Sprachwahl pro App in den iOS-Einstellungen funktioniert.
+The app itself follows the device language: German on German devices, English otherwise
+(`src/i18n.ts`). `CFBundleLocalizations` (de, en) makes the App Store list both languages and lets
+the per-app language choice in iOS Settings work.
 
 ### Tags
 
-App Store Tags (die Schlagworte unter dem App-Namen) schreibt Apple selbst aus Beschreibung und
-Keywords; in App Store Connect kann man sie nur prüfen und unpassende abwählen. Behalten:
-alles zu Geldanlage, Portfolio/Depot, ETF, Familie, Kinder/Enkel, Sparen. Abwählen: Handel/Trading,
-Krypto, Banking, Budget/Haushaltsbuch (die App kann nichts davon).
+Apple writes the App Store tags (the keywords under the app name) itself from description and
+keywords; in App Store Connect they can only be reviewed and unsuitable ones deselected. Keep:
+anything about investing, portfolio, ETF, family, children/grandchildren, saving. Deselect:
+trading, crypto, banking, budgeting (the app does none of these).
 
-Die Keywords (`keywords.txt`) wiederholen keine Wörter aus Name und Untertitel (die zählen ohnehin)
-und enthalten keine fremden Marken wie „MSCI World“ (Regel 2.3.7).
+The keywords (`keywords.txt`) don't repeat words from name and subtitle (those count anyway) and
+contain no third-party trademarks such as "MSCI World" (guideline 2.3.7).
 
-## Kopfzeile und Suchergebnisse (neu seit Oktober 2026)
+## Header and search results (new since October 2026)
 
-Optional, werden getrennt von der App geprüft. In App Store Connect unter *App-Informationen* →
-*Produktseite* bzw. in der neuen Asset-Bibliothek pro Sprache hochladen:
+Optional, reviewed separately from the app. Upload per language in App Store Connect under
+*App Information* → *Product Page*, or in the new asset library:
 
-| Platz | Datei | Inhalt |
+| Slot | File | Content |
 |---|---|---|
-| Kopfzeile (21:9) | `Header-21x9/header.png` | Überschrift links, iPad + iPhone rechts |
-| Suchergebnisse (3:2) | `Search-3x2/search.png` | Überschrift oben, drei iPhones (Teilen, Depot, dunkel) |
+| Header (21:9) | `Header-21x9/header.png` | headline on the left, iPad + iPhone on the right |
+| Search results (3:2) | `Search-3x2/search.png` | headline at the top, three iPhones (share, portfolio, dark) |
 
-Spezifikation: <https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/>.
-Nach dem Hochladen in der Vorschau von App Store Connect prüfen, ob nichts Wichtiges abgeschnitten
-oder vom App-Namen verdeckt wird.
+Specification: <https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/>.
+After uploading, check in the App Store Connect preview that nothing important is cut off or
+covered by the app name.
 
 ## Screenshots
 
-Reihenfolge = Dateiname. Die ersten drei sieht man in den Suchergebnissen.
+Order = file name. The first three show in search results.
 
-| # | iPhone | Deutsch | Englisch |
+| # | iPhone | German | English |
 |---|---|---|---|
-| 1 | Depot „Mia & Ben“ | Das Depot der Enkel. Einfach im Blick. | Grandkids’ savings, at a glance. |
-| 2 | Teilen per QR-Code | Per QR-Code zu Oma & Opa. | One QR code to the grandparents. |
-| 3 | Anlagen und Käufe (Mia) | Jede Anlage. Jeder Kauf. | Every holding. Every purchase. |
-| 4 | Sparplan-Formular | Sparplan anlegen mit der ISIN. | Add a savings plan by ISIN. |
-| 5 | Familien-Depots | Alle Großeltern. Alle Enkel. | All grandparents. All grandkids. |
-| 6 | Großeltern-Ansicht, dunkel | Angenehm zu jeder Tageszeit. | Easy on the eyes, day and night. |
-| 7 | Startbildschirm | Kein Konto. Kein Server. | No account. No server. |
+| 1 | Portfolio "Mia & Ben" | Das Depot der Enkel. Einfach im Blick. | Grandkids’ savings, at a glance. |
+| 2 | Sharing by QR code | Per QR-Code zu Oma & Opa. | One QR code to the grandparents. |
+| 3 | Holdings and purchases (Mia) | Jede Anlage. Jeder Kauf. | Every holding. Every purchase. |
+| 4 | Savings plan form | Sparplan anlegen mit der ISIN. | Add a savings plan by ISIN. |
+| 5 | Family portfolios | Alle Großeltern. Alle Enkel. | All grandparents. All grandkids. |
+| 6 | Grandparent view, dark | Angenehm zu jeder Tageszeit. | Easy on the eyes, day and night. |
+| 7 | Welcome screen | Kein Konto. Kein Server. | No account. No server. |
 
-iPad: Überblick (zweispaltig), Dunkelmodus, Teilen.
+iPad: overview (two columns), dark mode, sharing.
 
-Welches iPhone-Feld App Store Connect verlangt, hängt vom Stand ab: Steht dort „6,1″ oder 6,3″“,
-die Bilder aus `iPhone-6.3/` nehmen, bei „6,9″“ die aus `iPhone-6.9/`. Inhaltlich sind beide gleich.
+Which iPhone field App Store Connect asks for depends on its current state: if it says "6.1" or
+6.3"", use the images from `iPhone-6.3/`, for "6.9"" those from `iPhone-6.9/`. The content is the same.
 
-### Neu erzeugen
+### Regenerating
 
-Überschriften und Reihenfolge stehen oben in `render.py`. Danach:
+Headlines and order are at the top of `render.py`. Then:
 
 ```bash
 python3 store/render.py
 ```
 
-Braucht Google Chrome oder Playwrights Headless-Chromium (`CHROME=…` zum Überschreiben).
+Needs Google Chrome or Playwright's headless Chromium (`CHROME=…` to override).
 
-Neue Roh-Screenshots: iPhone 18 Pro Max und iPad Pro 13" im Simulator, für Englisch mit
-`defaults write -g AppleLanguages -array en-GB` (und `AppleLocale en_GB`) und Neustart, Statusleiste mit
+New raw screenshots: iPhone 18 Pro Max and iPad Pro 13" in the simulator; for English with
+`defaults write -g AppleLanguages -array en-GB` (and `AppleLocale en_GB`) and a restart, status bar with
 `xcrun simctl status_bar <id> override --time 9:41 --batteryState discharging --batteryLevel 100`,
-Testdaten über `xcrun simctl spawn <id> defaults write de.carlofolio.app CapacitorStorage.state -string '<AppState-JSON>'`
-(Beispiel-Depot „Oma Ingrid & Opa Klaus“ bzw. „Grandma & Grandpa Lee“ mit Mia und Ben, echte ETFs).
+test data via `xcrun simctl spawn <id> defaults write de.carlofolio.app CapacitorStorage.state -string '<AppState JSON>'`
+(sample portfolio "Oma Ingrid & Opa Klaus" or "Grandma & Grandpa Lee" with Mia and Ben, real ETFs).
 
-Achtung: ML Kit hat keinen arm64-Simulator-Teil, und die iOS-27-Simulatoren führen kein x86_64
-mehr aus. Für den Simulator deshalb eine Kopie des iOS-Projekts ohne
-`CapacitorMlkitBarcodeScanning` im Podfile bauen (Scanner fehlt dann, alles andere läuft).
+Note: ML Kit has no arm64 simulator slice, and the iOS 27 simulators no longer run x86_64. For the
+simulator, build a copy of the iOS project without `CapacitorMlkitBarcodeScanning` in the Podfile
+(the scanner is missing then, everything else works).
 
 ## iPhone Duo
 
-Stand Oktober 2026 ([Apple](https://developer.apple.com/iphone-duo/prepare/)):
+As of October 2026 ([Apple](https://developer.apple.com/iphone-duo/prepare/)):
 
-- iOS-27-SDK: Die App füllt den Innenbildschirm fast ganz, lässt aber den Statusbalken rechts frei.
-- iOS-27.1-SDK: randlos. Dafür mit Xcode 27.1 oder neuer archivieren.
-- Simulator: `xcodebuild -downloadPlatform iOS` lädt unter Xcode 27.2 eine eigene Duo-Laufzeit
-  (`iOS-27-2-iPhone19-4`, der Download läuft nach der normalen 27.2-Laufzeit noch weiter). Nur sie
-  passt zum Gerät: `xcrun simctl create "iPhone Duo" com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
+- iOS 27 SDK: the app fills almost the whole inner screen but leaves the status bar on the right free.
+- iOS 27.1 SDK: edge to edge. Archive with Xcode 27.1 or later for that.
+- Simulator: `xcodebuild -downloadPlatform iOS` under Xcode 27.2 downloads a separate Duo runtime
+  (`iOS-27-2-iPhone19-4`; the download keeps going after the regular 27.2 runtime). Only it matches
+  the device: `xcrun simctl create "iPhone Duo" com.apple.CoreSimulator.SimDeviceType.iPhone-Duo
   com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4`.
-- Aufklappen geht nur von Hand: Xcode → Open Developer Tool → Device Hub, Tasten unten im Fenster.
-- Außen 466 × 678 pt (1398 × 2034 px), innen 669 × 951 pt (2007 × 2853 px), Innenbildschirm aufnehmen
-  mit `xcrun simctl io <id> screenshot --display=LCD-1 datei.png`. Die Statusleiste liegt rechts
-  (außen, innen quer) oder oben (innen hoch). Rohbilder: `screenshots-src/de/d_*.png`.
-- Simulator-PNGs haben einen Alphakanal, den App Store Connect ablehnt: Zum Hochladen als JPEG
-  ausgeben (`sips -s format jpeg`), Ablage `screenshots/de-DE/iPhone-Duo-outer|inner/`.
-- Ab April 2027 verlangt App Store Connect iPhone-Duo-Screenshots. Wer sie früher einreicht, bekommt
-  das Duo-Abzeichen auf der Produktseite. Maße:
-  [Screenshot-Spezifikation](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
+- Unfolding only works by hand: Xcode → Open Developer Tool → Device Hub, buttons at the bottom of the window.
+- Outer 466 × 678 pt (1398 × 2034 px), inner 669 × 951 pt (2007 × 2853 px); capture the inner screen
+  with `xcrun simctl io <id> screenshot --display=LCD-1 file.png`. The status bar is on the right
+  (outer, inner landscape) or at the top (inner portrait). Raw images: `screenshots-src/de/d_*.png`.
+- Simulator PNGs have an alpha channel that App Store Connect rejects: export as JPEG for upload
+  (`sips -s format jpeg`), into `screenshots/de-DE/iPhone-Duo-outer|inner/`.
+- From April 2027 App Store Connect requires iPhone Duo screenshots. Submitting them earlier earns
+  the Duo badge on the product page. Sizes:
+  [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
 
-## Yahoo Finance und die App-Prüfung
+## Yahoo Finance and App Review
 
-Die App lädt Kurse standardmäßig über inoffizielle Yahoo-Endpunkte. Yahoo bietet dafür keine
-offizielle Schnittstelle und keine Lizenz an. Apple-Regel 5.2.2 verlangt, dass man Inhalte eines
-fremden Dienstes nur mit dessen Erlaubnis anzeigt. Prüfer kontrollieren das selten, können aber
-nachfragen. Fragt Apple nach den Rechten an den Kursdaten: auf einen lizenzierten Anbieter
-umstellen (EODHD ist eingebaut; für die Anzeige in einer App ist ein kommerzieller Tarif nötig,
-Bedingungen beim Anbieter prüfen).
-
+By default the app loads prices from unofficial Yahoo endpoints. Yahoo offers no official API and
+no license for them. Apple guideline 5.2.2 requires permission to show content from a third-party
+service. Reviewers rarely check this but may ask. If Apple asks about the rights to the price data:
+switch to a licensed provider (EODHD is built in; showing data in an app needs a commercial plan,
+check the provider's terms).

@@ -4,7 +4,7 @@
 # Without secrets you get a debug APK (fine for your own devices). For a signed release APK
 # (needed to hand out updates that install over each other, and for Play), add the repository
 # secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and, if the key
-# has its own password, ANDROID_KEY_PASSWORD (see "Android-Release" in mobile/README.md).
+# has its own password, ANDROID_KEY_PASSWORD (see "Android release" in mobile/README.md).
 #
 # Releases: push a tag (git tag v1.2.3 && git push --tags) or start it by hand with a version
 # (Actions → Android → Run workflow, or `gh workflow run android.yml -f version=1.2.3`). Then the

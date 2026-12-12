@@ -1,154 +1,159 @@
 # CarloFolio Mobile
 
-ETF-Sparplan-Tracker für Großeltern als iOS- und Android-App. Kein Server, kein Konto:
-Depots werden im Eltern-Modus angelegt und per QR-Code auf das Handy der Großeltern übertragen.
-Kurse kommen direkt vom Gerät (Yahoo Finance) und werden lokal zwischengespeichert.
+ETF savings-plan tracker for grandparents as an iOS and Android app. No server, no account:
+portfolios are set up in parent mode and transferred to the grandparents' phone by QR code.
+Prices come straight from the device (Yahoo Finance) and are cached locally.
 
-## Entwickeln
+## Development
 
 ```bash
 npm install
-npm run dev        # im Browser, Yahoo läuft über den Vite-Proxy
-npm test           # Rechenlogik, QR-Codec, Kurscache, Abgleich mit dem alten Backend
+npm run dev        # in the browser, Yahoo goes through the Vite proxy
+npm test           # calculations, QR codec, price cache, comparison with the old backend
 npm run typecheck
 ```
 
-## iOS bauen (Mac)
+## Building for iOS (Mac)
 
-Voraussetzungen: Xcode, CocoaPods (`brew install cocoapods`), Apple Developer Account.
+Requirements: Xcode, CocoaPods (`brew install cocoapods`), an Apple Developer account.
 
 ```bash
 npm install
-npm run sync               # Web-Build + Kopie in die nativen Projekte + pod install
-npx cap open ios           # öffnet ios/App/App.xcworkspace
+npm run sync               # web build + copy into the native projects + pod install
+npx cap open ios           # opens ios/App/App.xcworkspace
 ```
 
-Das Xcode-Projekt ist universell (iPhone + iPad, `TARGETED_DEVICE_FAMILY = 1,2`): Eine App im
-App Store läuft auf beiden. Auf dem iPad sind alle Ausrichtungen und Split View/Slide Over erlaubt.
-Die Depot-Ansicht richtet sich nach dem verfügbaren Platz, nie nach dem Gerät: ab 700 px Breite
-stehen Anlagen und Käufe nebeneinander, ab 880 px und breiter als hoch auch Wert und Chart daneben.
-Screenshots (iPhone 6,9" und iPad 13"), Store-Texte und die Release-Checkliste liegen in
+The Xcode project is universal (iPhone + iPad, `TARGETED_DEVICE_FAMILY = 1,2`): one App Store app
+runs on both. On iPad all orientations and Split View/Slide Over are allowed. The portfolio view
+follows the available space, never the device: from 700 px width holdings and purchases sit side
+by side, from 880 px and wider than tall the value and chart join them.
+Screenshots (iPhone 6.9" and iPad 13"), store texts and the release checklist live in
 [`store/`](store/README.md).
 
-In Xcode: Target **App** → *Signing & Capabilities* → Team wählen. Bundle-ID ggf. anpassen
-(aktuell `de.carlofolio.app`; dann auch `appId` in `capacitor.config.ts`). Dann auf dem
-iPhone starten oder über *Product → Archive* für TestFlight/App Store hochladen.
+In Xcode: target **App** → *Signing & Capabilities* → choose a team. Change the bundle ID if needed
+(currently `de.carlofolio.app`; then also `appId` in `capacitor.config.ts`). Then run it on an
+iPhone, or upload it for TestFlight/App Store via *Product → Archive*. Without a Mac,
+`.github/workflows/testflight.yml` does the archive and upload (see `CLAUDE.md`).
 
-## Android bauen
+## Building for Android
 
-Voraussetzung: Android Studio (enthält das SDK).
+Requirement: Android Studio (includes the SDK).
 
 ```bash
 npm run sync
-npx cap open android       # Android Studio → Run, oder Build → Generate Signed APK
+npx cap open android       # Android Studio → Run, or Build → Generate Signed APK
 ```
 
-Eine signierte APK kann direkt installiert werden (Sideloading). Für den Play Store ein AAB erzeugen.
+A signed APK can be installed directly (sideloading). For the Play Store, build an AAB.
 
-## Android-Release (APK)
+Tablets: the same APK runs on Android phones and tablets (no fixed orientation, rotation and split
+screen without a restart, two columns from 900 px width). The camera is declared optional so
+tablets without one aren't filtered out of the Play Store. Devices without Google services
+(e.g. Amazon Fire) have no QR scanner: send the link there with "Send link" and paste it under
+"Scan QR code" → "Paste link". For the Play Store, upload screenshots for 7- and 10-inch tablets.
 
-Jedes Release auf GitHub bekommt die signierte App als `CarloFolio.apk`; die README verlinkt
-`releases/latest/download/CarloFolio.apk`. Gebaut wird sie von `.github/workflows/android.yml`:
+## Android release (APK)
 
-```bash
-gh workflow run android.yml -f version=1.2.3   # oder: git tag v1.2.3 && git push --tags
-```
+Every release on GitHub carries the signed app as `CarloFolio.apk`; the README links
+`releases/latest/download/CarloFolio.apk`. It is built by `.github/workflows/android.yml`,
+started in one of three ways:
 
-Der Lauf legt Tag und Release `v1.2.3` an (Notizen aus den Commits) und hängt die APK an; gibt es
-das Release schon, wird nur die APK ersetzt. `versionName` kommt aus der Version, `versionCode` ist
-die Laufnummer des Workflows, damit jede APK als Update über die vorige installiert.
+- in the browser: *Actions → Android → Run workflow*, branch `main`, enter the version (e.g. `1.2.3`)
+- `gh workflow run android.yml -f version=1.2.3`
+- `git tag v1.2.3 && git push --tags`
 
-**Einmalig: Keystore anlegen.** Updates installieren nur über eine APK mit demselben Schlüssel.
-Keystore und Passwort deshalb außerhalb von GitHub sichern (z. B. Passwortmanager); geht er
-verloren, müssen alle die App neu installieren.
+The run creates the tag and release `v1.2.3` (notes generated from the commits) and attaches the
+APK; if the release already exists, only the APK is replaced. `versionName` comes from the version,
+`versionCode` is the workflow's run number, so every APK installs as an update over the previous one.
+
+**Once: create the keystore.** Updates only install over an APK signed with the same key. Keep
+the keystore and its password backed up outside GitHub (e.g. in a password manager); if it is
+lost, everyone has to reinstall the app.
 
 ```bash
 keytool -genkeypair -v -keystore carlofolio-release.p12 -storetype PKCS12 \
   -alias carlofolio -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=CarloFolio"
-base64 < carlofolio-release.p12 | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64   # Mac und Linux
-gh secret set ANDROID_KEYSTORE_PASSWORD          # fragt nach dem Passwort von oben
+base64 < carlofolio-release.p12 | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64   # macOS and Linux
+gh secret set ANDROID_KEYSTORE_PASSWORD          # asks for the password from above
 gh secret set ANDROID_KEY_ALIAS --body carlofolio
 ```
 
-| Secret | Inhalt |
+Without the GitHub CLI, add them under *Settings → Secrets and variables → Actions*:
+
+| Secret | Content |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | der Keystore, base64-kodiert |
-| `ANDROID_KEYSTORE_PASSWORD` | sein Passwort |
-| `ANDROID_KEY_ALIAS` | Alias des Schlüssels |
-| `ANDROID_KEY_PASSWORD` | nur nötig, wenn der Schlüssel ein eigenes Passwort hat (nicht bei PKCS12) |
+| `ANDROID_KEYSTORE_BASE64` | the keystore, base64-encoded on one line (`base64 -w0` on Linux) |
+| `ANDROID_KEYSTORE_PASSWORD` | its password |
+| `ANDROID_KEY_ALIAS` | the key's alias |
+| `ANDROID_KEY_PASSWORD` | only if the key has a password of its own (not with PKCS12) |
 
-Mit den Secrets ist auch jeder normale Push-Build release-signiert; ohne sie entsteht eine
-Debug-APK, und ein Release-Lauf bricht ab.
+With the secrets, every regular push build is release-signed as well; without them you get a debug
+APK, and a release run fails.
 
-Tablets: Dieselbe APK läuft auf Android-Handys und -Tablets (keine feste Ausrichtung, Drehen und
-Split-Screen ohne Neustart, ab 900 px Breite zweispaltig). Die Kamera ist optional deklariert,
-damit Tablets ohne Kamera nicht aus dem Play Store gefiltert werden. Geräte ohne Google-Dienste
-(z. B. Amazon Fire) haben keinen QR-Scanner: Dort den Link über „Link senden“ schicken
-und unter „QR-Code scannen“ → „Code einfügen“ einfügen. Für den Play Store Screenshots für
-7- und 10-Zoll-Tablets hochladen.
+## Sharing, links and landing page
 
-## Teilen, Links und Landing-Page
+A portfolio is shared as a QR code or link: `https://rainerzufall00.github.io/carlofolio/i/#z1.…`.
+The portfolio data sits behind the `#` and never reaches a server. The page (`docs/i/` in the repo)
+opens the app via `carlofolio://` (Android: `intent://`, falling back to the Play Store once its
+link is entered in `docs/i/index.html`; without the app it links the App Store). The QR code holds
+the same link, so the regular camera app works too.
 
-Ein Depot wird als QR-Code oder Link geteilt: `https://rainerzufall00.github.io/carlofolio/i/#z1.…`.
-Die Depotdaten stehen hinter dem `#` und gehen nie an einen Server. Die Seite (`docs/i/` im Repo)
-öffnet die App über `carlofolio://` (Android: `intent://`, mit Play-Store-Fallback, sobald die
-Store-Links in `docs/i/index.html` eingetragen sind). Der QR-Code enthält denselben Link, also
-funktioniert auch die normale Kamera-App.
+One-time setup: GitHub → *Settings → Pages → branch `main`, folder `/docs`*. If the address changes
+(own domain), update `SHARE_URL` in `src/config.ts`. With an own domain, real Universal Links /
+App Links can be added later (the link then opens the app directly).
 
-Einmalig einrichten: GitHub → *Settings → Pages → Branch `main`, Ordner `/docs`*. Ändert sich
-die Adresse (eigene Domain), `SHARE_URL` in `src/config.ts` anpassen. Mit eigener Domain lassen
-sich später echte Universal Links / App Links ergänzen (dann öffnet der Link die App direkt).
+## Price source
 
-## Datenquelle
+Yahoo Finance is the default and recommended source (no key). In the settings (parent mode) EODHD
+with an API key can be chosen instead; by default the key is passed along when sharing and taken
+over on import if the device still uses Yahoo (both can be turned off). It is part of the device
+backup. The EODHD integration follows the documentation but hasn't been tested with a real key yet.
 
-Standard und empfohlen ist Yahoo Finance (kein Schlüssel). In den Einstellungen (Eltern-Modus)
-kann alternativ EODHD mit API-Schlüssel gewählt werden; der Schlüssel wird beim Teilen standardmäßig
-mitgegeben und beim Import übernommen, wenn das Gerät noch Yahoo nutzt (beides abwählbar). Er ist
-Teil des Geräte-Backups. Die
-EODHD-Anbindung ist nach Dokumentation gebaut, aber noch nicht mit einem echten Schlüssel getestet.
+## Demo mode
 
-## Demo-Modus
+"Try it first (demo)" on the welcome screen: a sample portfolio with made-up prices generated
+offline, nothing is saved. Meant for trying the app and for App Store review (mention it in the
+review notes).
 
-„Erst einmal ausprobieren (Demo)“ auf dem Startbildschirm: Beispieldepot mit erfundenen,
-offline erzeugten Kursen, nichts wird gespeichert. Gedacht zum Ausprobieren und für die
-App-Store-Prüfung (im Prüfhinweis erwähnen).
-
-## Aufbau
+## Layout
 
 ```
-src/core/      reines TypeScript, ohne React, vollständig getestet
-  engine.ts      Transaktionen + Depotwerte + Chartdaten (Port des alten Python-Backends)
-  yahoo.ts       Yahoo Finance (Standard, ohne Schlüssel)
-  eodhd.ts       EODHD (API-Schlüssel), übersetzt Yahoo-Ticker
-  demo.ts        Demo: Beispieldepot + Offline-Kurse
-  provider.ts    Schnittstelle für Kursanbieter
-  priceStore.ts  Kurscache: 1 Anfrage pro Wertpapier, inkrementell, höchstens 1x pro Tag
-  codec.ts       Depot <-> QR-Code (kompaktes JSON, deflate, base64url, Validierung)
-  storage.ts     Depots in Preferences (im Geräte-Backup), Kurse im Cache-Ordner
-src/ui/        Bildschirme mit Ionic (iOS-Look auf iPhone/iPad, Material auf Android); Page.tsx = Seitengerüst
-src/nav.ts     Bildschirme <-> Routen (native Übergänge, Zurückwischen)
-src/state.tsx  App-Zustand, Kurs-Aktualisierung, Demo
-src/i18n.ts    Sprache (Deutsch/Englisch nach Gerätesprache), tr('Deutsch', 'English')
-src/services.ts aktive Datenquelle (umschaltbar)
-src/config.ts  Repo-, Datenschutz- und Teilen-URL
-tests/         Vitest; tests/parity vergleicht mit dem alten FastAPI-Backend
+src/core/      plain TypeScript, no React, fully tested
+  engine.ts      transactions + portfolio values + chart data (port of the old Python backend)
+  yahoo.ts       Yahoo Finance (default, no key)
+  eodhd.ts       EODHD (API key), translates Yahoo tickers
+  demo.ts        demo: sample portfolio + offline prices
+  provider.ts    interface for price providers
+  priceStore.ts  price cache: 1 request per security, incremental, at most once a day
+  codec.ts       portfolio <-> QR code (compact JSON, deflate, base64url, validation)
+  storage.ts     portfolios in Preferences (in the device backup), prices in the cache folder
+src/ui/        screens with Ionic (iOS look on iPhone/iPad, Material on Android); Page.tsx = page scaffold
+src/nav.ts     screens <-> routes (native transitions, swipe back)
+src/state.tsx  app state, price refresh, demo
+src/i18n.ts    language (German/English by device language), tr('Deutsch', 'English')
+src/services.ts active price source (switchable)
+src/config.ts  repo, privacy and share URLs
+tests/         Vitest; tests/parity compares with the old FastAPI backend
 ```
 
-Daten: Gespeichert werden nur die Sparpläne (`Depot` in `src/core/types.ts`). Transaktionen,
-Werte und Charts werden bei jeder Anzeige aus Sparplan + Kursreihe berechnet (Millisekunden).
+Data: only the savings plans are stored (`Depot` in `src/core/types.ts`). Transactions, values and
+charts are computed from savings plan + price series on every view (milliseconds).
 
-### Abgleich mit dem alten Backend
+### Comparison with the old backend
 
-`tests/fixtures/golden.json` enthält die Ergebnisse des alten Python-Backends auf synthetischen
-Kursdaten (`tests/parity/gen_golden.py`). Die neue Rechenlogik muss diese auf den Cent treffen.
-Eine bewusste Abweichung: Am ersten Charttag nutzte das alte Backend den Wechselkurs des
-Folgetags (Fehler im Abrufzeitraum). Die App verwendet den Kurs des Kauftags.
+`tests/fixtures/golden.json` holds the old Python backend's results on synthetic price data
+(`tests/parity/gen_golden.py`). The new calculations must match them to the cent. One deliberate
+difference: on the first chart day the old backend used the next day's exchange rate (a bug in the
+fetch range). The app uses the rate of the purchase day.
 
-## Umzug vom alten Server
+## Moving from the old server
 
-1. Datenbank vom Server holen: `docker compose cp backend:/app/data/etf_tracker.db .`
-2. `python3 mobile/tools/export_legacy.py etf_tracker.db`: gibt pro Großeltern-Konto einen Link aus
-   (braucht Internet, um Währung und Namen bei Yahoo nachzuschlagen).
-3. In der App (Eltern-Modus) „QR-Code scannen“ → „Code einfügen“ → Link einfügen → übernehmen.
-4. Depot prüfen, dann über „Teilen“ den QR-Code auf dem Handy der Großeltern scannen.
-5. Danach den Server abschalten (`docker compose down`). Das Datenbank-Backup aufheben.
+Until 2026-10 CarloFolio was a self-hosted web app (FastAPI + React, Docker); it is in the git
+history up to commit `c0aedf4`.
+
+1. Fetch the database from the server: `docker compose cp backend:/app/data/etf_tracker.db .`
+2. `python3 mobile/tools/export_legacy.py etf_tracker.db` prints one link per grandparent account
+   (needs internet to look up currency and names at Yahoo).
+3. In the app (parent mode): "Scan QR code" → "Paste link" → paste the link → import.
+4. Check the portfolio, then scan its QR code from "Share" on the grandparents' phone.
+5. Then shut the server down (`docker compose down`). Keep the database backup.

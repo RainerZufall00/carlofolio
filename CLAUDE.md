@@ -1,21 +1,30 @@
-# CarloFolio – Hinweise für Claude
+# CarloFolio – notes for Claude
 
-## Bauen ohne Mac
+## Language
 
-Cloud-Sessions laufen auf Linux und können kein iOS bauen. Der Web-Teil läuft dort aber vollständig:
+Everything on GitHub is written in **English**: READMEs and other docs, code comments, commit
+messages, pull requests and issue comments. The app's UI stays German and English (`tr()` in
+`mobile/src/i18n.ts`); `PRIVACY.md` and the store texts under `mobile/store/metadata/` stay bilingual.
+Talk to the user in whatever language they use.
 
-- In `mobile/`: `npm ci`, `npm test` und `npm run build` (prüft auch die Typen) vor jedem Push.
-- GitHub Actions baut bei jedem Push, der `mobile/` berührt, Android (`android.yml`) und iOS (`ios.yml`,
-  Simulator-Build mit Xcode 27.2). Das Repo ist öffentlich, die macOS-Runner kosten nichts. Nach Änderungen am
-  iOS-Teil oder an Plugins den `iOS`-Check des Pushs abwarten, bevor die Arbeit als fertig gilt.
-- TestFlight- und App-Store-Builds macht GitHub Actions: `.github/workflows/testflight.yml`, von Hand gestartet
-  (Actions → TestFlight → Run workflow; `gh workflow run testflight.yml -f version=1.2.3`). Der Workflow macht
-  `npm ci` und `npm run sync -- ios` (Web-Build, `cap sync`, `pod install`) und ruft dann
-  `mobile/ios/App/ci_scripts/testflight.sh` auf: archivieren, mit den eigenen Zertifikaten signieren
-  (Repo-Secrets), Signatur prüfen, hochladen. Build-Nummer = UTC-Zeit `yyMMddHHmm`. Ist die Version im Projekt
-  schon freigegeben, eine neue angeben.
-  Nicht Xcode Cloud: dessen Cloud-Zertifikat scheitert am Umlaut im Kontonamen (ITMS-90035);
-  `ci_post_clone.sh` ist nur noch ein Überbleibsel dafür.
-- Neue Capacitor-Plugins brauchen danach nichts weiter: `cap sync` nimmt sie in die Pods auf.
-- Android-Releases: `gh workflow run android.yml -f version=1.2.3` hängt die signierte `CarloFolio.apk` an das
-  GitHub-Release (Keystore aus Repo-Secrets, siehe `mobile/README.md`, Abschnitt „Android-Release“).
+## Building without a Mac
+
+Cloud sessions run on Linux and can't build iOS. The web part runs there completely, though:
+
+- In `mobile/`: `npm ci`, `npm test` and `npm run build` (also checks types) before every push.
+- GitHub Actions builds Android (`android.yml`) and iOS (`ios.yml`, simulator build with Xcode 27.2)
+  on every push that touches `mobile/`. The repo is public, so the macOS runners cost nothing. After
+  changes to the iOS part or to plugins, wait for the push's `iOS` check before calling the work done.
+- TestFlight and App Store builds come from GitHub Actions: `.github/workflows/testflight.yml`, started
+  by hand (Actions → TestFlight → Run workflow; `gh workflow run testflight.yml -f version=1.2.3`). The
+  workflow runs `npm ci` and `npm run sync -- ios` (web build, `cap sync`, `pod install`) and then calls
+  `mobile/ios/App/ci_scripts/testflight.sh`: archive, sign with the developer's own certificates
+  (repository secrets), check the signature, upload. Build number = UTC time `yyMMddHHmm`. If the
+  project's version has already been released, enter a new one.
+  Not Xcode Cloud: its cloud-managed certificate breaks on the umlaut in the account name (ITMS-90035);
+  `ci_post_clone.sh` is only a leftover from that.
+- New Capacitor plugins need nothing else: `cap sync` adds them to the Pods.
+- Android releases: `gh workflow run android.yml -f version=1.2.3` (or Actions → Android → Run workflow)
+  attaches the signed `CarloFolio.apk` to the GitHub release (keystore from repository secrets, see
+  "Android release" in `mobile/README.md`). Cloud sessions can't start workflows or push tags; the
+  user starts it in the browser.
