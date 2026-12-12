@@ -78,8 +78,7 @@ gh secret set ANDROID_KEY_ALIAS --body carlofolio
 | `ANDROID_KEY_PASSWORD` | nur nötig, wenn der Schlüssel ein eigenes Passwort hat (nicht bei PKCS12) |
 
 Mit den Secrets ist auch jeder normale Push-Build release-signiert; ohne sie entsteht eine
-Debug-APK, und ein Release-Lauf bricht ab. Der Download-Link funktioniert nur, solange das Repo
-öffentlich ist: Bei einem privaten Repo bekommen Besucher ohne Zugriff einen 404.
+Debug-APK, und ein Release-Lauf bricht ab.
 
 Tablets: Dieselbe APK läuft auf Android-Handys und -Tablets (keine feste Ausrichtung, Drehen und
 Split-Screen ohne Neustart, ab 900 px Breite zweispaltig). Die Kamera ist optional deklariert,

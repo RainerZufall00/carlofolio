@@ -57,9 +57,6 @@ entwickelt hat.
 - **[Datenschutzerklärung](PRIVACY.md)**
 - **[Landing-Page für geteilte Links](docs/)** – GitHub Pages, Ordner `/docs`
 
-Die frühere Web-App (FastAPI + React, Docker) ist bis Commit `c0aedf4` in der Git-Historie.
-Bestehende Depots daraus lassen sich mit `mobile/tools/export_legacy.py` in die App übernehmen.
-
 ## ☕ Unterstützen
 
 CarloFolio ist kostenlos, ohne Werbung und ohne Abo. Wenn es Oma und Opa Freude macht, kannst du
