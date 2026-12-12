@@ -65,7 +65,7 @@ verloren, müssen alle die App neu installieren.
 ```bash
 keytool -genkeypair -v -keystore carlofolio-release.p12 -storetype PKCS12 \
   -alias carlofolio -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=CarloFolio"
-base64 -i carlofolio-release.p12 | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64
+base64 < carlofolio-release.p12 | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64   # Mac und Linux
 gh secret set ANDROID_KEYSTORE_PASSWORD          # fragt nach dem Passwort von oben
 gh secret set ANDROID_KEY_ALIAS --body carlofolio
 ```
