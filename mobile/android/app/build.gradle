@@ -9,7 +9,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI passes the run number so each build installs as an update over the previous one.
         versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
-        versionName "1.1"
+        // Release runs pass the version from the tag (v1.2.3 → 1.2.3).
+        versionName(System.getenv('VERSION_NAME') ?: "1.1")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -26,7 +27,8 @@ android {
                 storeFile file(releaseKeystore)
                 storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
                 keyAlias System.getenv('ANDROID_KEY_ALIAS')
-                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+                // A PKCS12 keystore has one password for the store and its key.
+                keyPassword(System.getenv('ANDROID_KEY_PASSWORD') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD'))
             }
         }
     }

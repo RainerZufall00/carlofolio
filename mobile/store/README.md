@@ -30,7 +30,7 @@ store/
 - [ ] `metadata/review_information/`: Vorname, Nachname, E-Mail, Telefon für Rückfragen der Prüfer.
 - [ ] Bundle-ID `de.carlofolio.app` unter developer.apple.com → *Identifiers* registrieren und die App in
       App Store Connect anlegen (Team `W43R8T87ML` ist im Xcode-Projekt eingetragen).
-- [ ] Nach der Freigabe: App-Store-Link in `docs/i/index.html` eintragen (Fallback der Teilen-Links).
+- [x] Nach der Freigabe: App-Store-Link in `docs/i/index.html` eintragen (Fallback der Teilen-Links).
 
 ## App Store Connect: Angaben
 

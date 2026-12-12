@@ -45,6 +45,42 @@ npx cap open android       # Android Studio → Run, oder Build → Generate Sig
 
 Eine signierte APK kann direkt installiert werden (Sideloading). Für den Play Store ein AAB erzeugen.
 
+## Android-Release (APK)
+
+Jedes Release auf GitHub bekommt die signierte App als `CarloFolio.apk`; die README verlinkt
+`releases/latest/download/CarloFolio.apk`. Gebaut wird sie von `.github/workflows/android.yml`:
+
+```bash
+gh workflow run android.yml -f version=1.2.3   # oder: git tag v1.2.3 && git push --tags
+```
+
+Der Lauf legt Tag und Release `v1.2.3` an (Notizen aus den Commits) und hängt die APK an; gibt es
+das Release schon, wird nur die APK ersetzt. `versionName` kommt aus der Version, `versionCode` ist
+die Laufnummer des Workflows, damit jede APK als Update über die vorige installiert.
+
+**Einmalig: Keystore anlegen.** Updates installieren nur über eine APK mit demselben Schlüssel.
+Keystore und Passwort deshalb außerhalb von GitHub sichern (z. B. Passwortmanager); geht er
+verloren, müssen alle die App neu installieren.
+
+```bash
+keytool -genkeypair -v -keystore carlofolio-release.p12 -storetype PKCS12 \
+  -alias carlofolio -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=CarloFolio"
+base64 -i carlofolio-release.p12 | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD          # fragt nach dem Passwort von oben
+gh secret set ANDROID_KEY_ALIAS --body carlofolio
+```
+
+| Secret | Inhalt |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | der Keystore, base64-kodiert |
+| `ANDROID_KEYSTORE_PASSWORD` | sein Passwort |
+| `ANDROID_KEY_ALIAS` | Alias des Schlüssels |
+| `ANDROID_KEY_PASSWORD` | nur nötig, wenn der Schlüssel ein eigenes Passwort hat (nicht bei PKCS12) |
+
+Mit den Secrets ist auch jeder normale Push-Build release-signiert; ohne sie entsteht eine
+Debug-APK, und ein Release-Lauf bricht ab. Der Download-Link funktioniert nur, solange das Repo
+öffentlich ist: Bei einem privaten Repo bekommen Besucher ohne Zugriff einen 404.
+
 Tablets: Dieselbe APK läuft auf Android-Handys und -Tablets (keine feste Ausrichtung, Drehen und
 Split-Screen ohne Neustart, ab 900 px Breite zweispaltig). Die Kamera ist optional deklariert,
 damit Tablets ohne Kamera nicht aus dem Play Store gefiltert werden. Geräte ohne Google-Dienste

@@ -17,3 +17,5 @@ Cloud-Sessions laufen auf Linux und können kein iOS bauen. Der Web-Teil läuft 
   Nicht Xcode Cloud: dessen Cloud-Zertifikat scheitert am Umlaut im Kontonamen (ITMS-90035);
   `ci_post_clone.sh` ist nur noch ein Überbleibsel dafür.
 - Neue Capacitor-Plugins brauchen danach nichts weiter: `cap sync` nimmt sie in die Pods auf.
+- Android-Releases: `gh workflow run android.yml -f version=1.2.3` hängt die signierte `CarloFolio.apk` an das
+  GitHub-Release (Keystore aus Repo-Secrets, siehe `mobile/README.md`, Abschnitt „Android-Release“).
