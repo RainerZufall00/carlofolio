@@ -13,6 +13,8 @@ store/
 │   ├── iPhone-6.9/        7 images, 1320 x 2868
 │   ├── iPhone-6.3/        7 images, 1206 x 2622 (the "6.1" or 6.3"" field)
 │   ├── iPad-13/           3 images, 2064 x 2752
+│   ├── iPhone-Duo-outer/  3 images, 1398 x 2034 (German only so far, see "iPhone Duo")
+│   ├── iPhone-Duo-inner/  4 images, 2853 x 2007 (German only so far)
 │   ├── Header-21x9/       product page header, 3840 x 1646
 │   └── Search-3x2/        search results image, 3840 x 2560
 ├── screenshots-src/<de|en>/  raw simulator screenshots (real prices, sample data)
@@ -133,7 +135,9 @@ Headlines and order are at the top of `render.py`. Then:
 python3 store/render.py
 ```
 
-Needs Google Chrome or Playwright's headless Chromium (`CHROME=…` to override).
+Needs Google Chrome or Playwright's headless Chromium (`CHROME=…` to override). Also runs on Linux
+(cloud sessions) with Pillow instead of `sips`; the headlines are then set in Inter instead of SF Pro
+and may wrap differently, so check the images. Slides without a raw screenshot are skipped with a message.
 
 New raw screenshots: iPhone 18 Pro Max and iPad Pro 13" in the simulator; for English with
 `defaults write -g AppleLanguages -array en-GB` (and `AppleLocale en_GB`) and a restart, status bar with
@@ -159,8 +163,12 @@ As of October 2026 ([Apple](https://developer.apple.com/iphone-duo/prepare/)):
 - Outer 466 × 678 pt (1398 × 2034 px), inner 669 × 951 pt (2007 × 2853 px); capture the inner screen
   with `xcrun simctl io <id> screenshot --display=LCD-1 file.png`. The status bar is on the right
   (outer, inner landscape) or at the top (inner portrait). Raw images: `screenshots-src/de/d_*.png`.
-- Simulator PNGs have an alpha channel that App Store Connect rejects: export as JPEG for upload
-  (`sips -s format jpeg`), into `screenshots/de-DE/iPhone-Duo-outer|inner/`.
+- `render.py` puts them into frames with headlines (`screenshots/<locale>/iPhone-Duo-outer|inner/`),
+  ready for upload. Both sets work on their own, whether App Store Connect shows one Duo field or two.
+- Still missing: the English raw images. Take them with the English sample data and save them under
+  the same names in `screenshots-src/en/` (`d_outer_depot`, `d_outer_list`, `d_outer_dark`,
+  `d_inner_depot_land`, `d_inner_dark_land`, `d_inner_mia_port`, `d_inner_list_port`); the English
+  headlines are already in `render.py`.
 - From April 2027 App Store Connect requires iPhone Duo screenshots. Submitting them earlier earns
   the Duo badge on the product page. Sizes:
   [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).

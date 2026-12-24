@@ -3,11 +3,13 @@
 frame with headline, on the brand background, in German and English.
 
 Output: screenshots/<locale>/<size>/NN_name.png in the sizes App Store Connect accepts:
-iPhone 6.9" 1320x2868, iPhone 6.3" 1206x2622 (scaled from 6.9"), iPad 13" 2064x2752.
+iPhone 6.9" 1320x2868, iPhone 6.3" 1206x2622 (scaled from 6.9"), iPad 13" 2064x2752,
+iPhone Duo 1398x2034 (outer display) and 2853x2007 (inner display).
 Plus the product page header (21:9, 3840x1646) and the search result image (3:2, 3840x2560).
 
 Needs a Chromium-based browser for the HTML -> PNG step: Google Chrome, or Playwright's
 headless shell (`npx playwright install chromium`). Override with CHROME=/path/to/binary.
+Off the Mac (no `sips`) it also needs Pillow, and the headlines use Inter instead of SF Pro.
 
     python3 store/render.py            # all languages
     python3 store/render.py en         # one language
@@ -52,6 +54,26 @@ SLIDES = {
             ('03_share', 't_share', 'Ohne Konto', 'Per QR-Code<br>zu Oma &amp; Opa.',
              'Eltern richten ein, Großeltern scannen. Fertig.', 'blue'),
         ],
+        'duo_outer': [
+            ('01_overview', 'd_outer_depot', 'Für Großeltern', 'Das Depot der Enkel.<br>Einfach im Blick.',
+             'Zugeklappt: Wert, Gewinn und Verlauf.', 'blue'),
+            ('02_family', 'd_outer_list', 'Die ganze Familie', 'Alle Großeltern.<br>Alle Enkel.',
+             'Mehrere Depots an einem Ort, mit Gesamtwert.', 'blue'),
+            ('03_dark', 'd_outer_dark', 'Hell &amp; dunkel', 'Angenehm<br>zu jeder Tageszeit.',
+             'Dunkelmodus, große Zahlen, klare Pfeile.', 'dark'),
+        ],
+        'duo_inner': [
+            ('01_overview', 'd_inner_depot_land', 'Für Großeltern', 'Das Depot der Enkel. Einfach im Blick.',
+             'Aufgeklappt stehen Verlauf und Anlagen nebeneinander.', 'blue'),
+            ('04_dark', 'd_inner_dark_land', 'Hell &amp; dunkel', 'Angenehm zu jeder Tageszeit.',
+             'Dunkelmodus, große Zahlen, klare Pfeile.', 'dark'),
+        ],
+        'duo_inner_portrait': [
+            ('02_child', 'd_inner_mia_port', 'Pro Enkelkind', 'Für jedes Kind<br>ein eigener Blick.',
+             'Wert, Verlauf und Anlagen, auch im Hochformat.', 'blue'),
+            ('03_family', 'd_inner_list_port', 'Die ganze Familie', 'Alle Großeltern.<br>Alle Enkel.',
+             'Mehrere Depots an einem Ort, mit Gesamtwert.', 'blue'),
+        ],
     }),
     'en': ('en-US', {
         'iphone': [
@@ -78,6 +100,26 @@ SLIDES = {
             ('03_share', 't_share', 'No account', 'One QR code<br>to the grandparents.',
              'Parents set it up, grandparents scan. Done.', 'blue'),
         ],
+        'duo_outer': [
+            ('01_overview', 'd_outer_depot', 'For grandparents', 'Grandkids’ savings,<br>at a glance.',
+             'Folded: value, gains and history.', 'blue'),
+            ('02_family', 'd_outer_list', 'The whole family', 'All grandparents.<br>All grandkids.',
+             'Several portfolios in one place, with a total.', 'blue'),
+            ('03_dark', 'd_outer_dark', 'Light &amp; dark', 'Easy on the eyes,<br>day and night.',
+             'Dark mode, big numbers, clear arrows.', 'dark'),
+        ],
+        'duo_inner': [
+            ('01_overview', 'd_inner_depot_land', 'For grandparents', 'Grandkids’ savings, at a glance.',
+             'Unfolded, history and holdings sit side by side.', 'blue'),
+            ('04_dark', 'd_inner_dark_land', 'Light &amp; dark', 'Easy on the eyes, day and night.',
+             'Dark mode, big numbers, clear arrows.', 'dark'),
+        ],
+        'duo_inner_portrait': [
+            ('02_child', 'd_inner_mia_port', 'Per grandchild', 'Every child<br>has their own view.',
+             'Value, history and holdings, in portrait too.', 'blue'),
+            ('03_family', 'd_inner_list_port', 'The whole family', 'All grandparents.<br>All grandkids.',
+             'Several portfolios in one place, with a total.', 'blue'),
+        ],
     }),
 }
 
@@ -97,11 +139,19 @@ PROMO_SIZES = {'header': (3840, 1646, 'Header-21x9'), 'search': (3840, 2560, 'Se
 
 DEVICES = {
     # canvas, device screen width on the canvas, bezel, screen corner radius, headline/subline size;
-    # `also`: further sizes scaled from this one (same aspect ratio within 0.1 %)
+    # `also`: further sizes scaled from this one (same aspect ratio within 0.1 %);
+    # `side`: width of a text column left of the device, instead of the headline above it
     'iphone': dict(w=1320, h=2868, src_w=1320, screen=900, bezel=26, radius=124, island=True,
                    h1=118, sub=52, tag=40, top=190, folder='iPhone-6.9', also={'iPhone-6.3': (1206, 2622)}),
     'ipad': dict(w=2064, h=2752, src_w=2064, screen=1320, bezel=38, radius=44, island=False,
                  h1=128, sub=58, tag=44, top=170, folder='iPad-13', also={}),
+    'duo_outer': dict(w=1398, h=2034, src_w=1398, screen=890, bezel=24, radius=58, island=False,
+                      h1=104, sub=46, tag=36, top=96, folder='iPhone-Duo-outer', also={}),
+    # Both on the landscape canvas, so the set looks the same whichever way the phone was held.
+    'duo_inner': dict(w=2853, h=2007, src_w=2853, screen=1870, bezel=30, radius=58, island=False,
+                      h1=124, sub=58, tag=44, top=84, folder='iPhone-Duo-inner', also={}),
+    'duo_inner_portrait': dict(w=2853, h=2007, src_w=2007, screen=1230, bezel=30, radius=58, island=False,
+                               h1=148, sub=64, tag=48, top=0, folder='iPhone-Duo-inner', also={}, side=1360),
 }
 
 THEMES = {
@@ -128,10 +178,15 @@ def page(d, lang, slide):
     W, H = d['w'], d['h']
     pts = [(-.05, .93), (.2, .82), (.38, .87), (.62, .66), (.78, .72), (1.05, .45)]
     path = 'M' + ' L'.join(f'{x*W:.0f} {y*H:.0f}' for x, y in pts)
+    side = f'''
+header{{position:absolute;left:0;top:0;bottom:0;width:{d['side']}px;padding:0 0 0 150px;text-align:left;
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start}}
+p{{margin-left:0;margin-right:0;text-wrap:balance}}
+.device{{left:auto;right:130px;top:50%;bottom:auto;transform:translateY(-50%)}}''' if d.get('side') else ''
     return f'''<!doctype html><html><head><meta charset="utf-8"><style>
 *{{margin:0;padding:0;box-sizing:border-box}}
 html,body{{width:{W}px;height:{H}px;overflow:hidden}}
-body{{background:{t['bg']};font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;
+body{{background:{t['bg']};font-family:-apple-system,"SF Pro Display","Inter Display",system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;position:relative;text-align:center}}
 .glow{{position:absolute;left:50%;top:-{H*.12:.0f}px;width:{W*1.2:.0f}px;height:{H*.5:.0f}px;
   transform:translateX(-50%);background:radial-gradient(closest-side,{t['glow']},transparent);}}
@@ -145,7 +200,7 @@ p{{font-size:{d['sub']}px;line-height:1.3;font-weight:500;color:{t['sub']};margi
   padding:{d['bezel']}px;background:#0a0a0d;border-radius:{d['radius']+d['bezel']}px;
   box-shadow:0 0 0 {d['bezel']*.18:.0f}px #3a3d46, 0 {H*.02:.0f}px {H*.05:.0f}px rgba(3,10,40,.45)}}
 .device img{{display:block;width:{d['screen']}px;border-radius:{d['radius']}px}}
-.island{{position:absolute;left:50%;transform:translateX(-50%);background:#000;margin-top:{d['bezel']}px}}
+.island{{position:absolute;left:50%;transform:translateX(-50%);background:#000;margin-top:{d['bezel']}px}}{side}
 </style></head><body>
 <div class="glow"></div>
 <svg class="deco" viewBox="0 0 {W} {H}" width="{W}" height="{H}"><path d="{path}" fill="none"
@@ -192,7 +247,7 @@ def promo_page(kind, lang):
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
 *{{margin:0;padding:0;box-sizing:border-box}}
 html,body{{width:{W}px;height:{H}px;overflow:hidden}}
-body{{background:{t['bg']};font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased;position:relative}}
+body{{background:{t['bg']};font-family:-apple-system,"SF Pro Display","Inter Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased;position:relative}}
 .glow{{position:absolute;left:30%;top:-{H*.3:.0f}px;width:{W*.9:.0f}px;height:{H:.0f}px;background:radial-gradient(closest-side,{t['glow']},transparent)}}
 svg{{position:absolute;inset:0}}
 .txt{{position:absolute;display:flex;flex-direction:column;color:{t['text']}}}
@@ -229,12 +284,15 @@ def render(lang):
         os.makedirs(out, exist_ok=True)
         with tempfile.TemporaryDirectory() as tmp:
             for slide in slides:
+                if not os.path.exists(os.path.join(SRC, lang, slide[1] + '.png')):
+                    print(f'skipped {store_locale}/{d["folder"]}/{slide[0]}: no capture {lang}/{slide[1]}.png')
+                    continue
                 png = os.path.join(out, slide[0] + '.png')
                 shoot(exe, d, page(d, lang, slide), os.path.join(tmp, slide[0] + '.html'), png)
                 for folder, (w, h) in d['also'].items():
                     os.makedirs(os.path.join(OUT, store_locale, folder), exist_ok=True)
                     small = os.path.join(OUT, store_locale, folder, slide[0] + '.png')
-                    subprocess.run(['sips', '-z', str(h), str(w), png, '--out', small], check=True, capture_output=True)
+                    resize(png, w, h, small)
                     print(small)
     for kind, (w, h, folder) in PROMO_SIZES.items():
         out = os.path.join(OUT, store_locale, folder)
@@ -243,16 +301,35 @@ def render(lang):
             shoot(exe, dict(w=w, h=h), promo_page(kind, lang), os.path.join(tmp, kind + '.html'), os.path.join(out, kind + '.png'))
 
 
+def resize(png, w, h, out):
+    if shutil.which('sips'):
+        subprocess.run(['sips', '-z', str(h), str(w), png, '--out', out], check=True, capture_output=True)
+    else:
+        from PIL import Image
+        with Image.open(png) as im:
+            im.resize((w, h), Image.Resampling.LANCZOS).save(out)
+
+
+def drop_alpha(png):
+    """App Store Connect rejects screenshots with an alpha channel."""
+    if shutil.which('sips'):  # a round trip through BMP drops it
+        subprocess.run(['sips', '-s', 'format', 'bmp', png, '--out', png + '.bmp'], check=True, capture_output=True)
+        subprocess.run(['sips', '-s', 'format', 'png', png + '.bmp', '--out', png], check=True, capture_output=True)
+        os.remove(png + '.bmp')
+    else:
+        from PIL import Image
+        with Image.open(png) as im:
+            rgb = im.convert('RGB')
+        rgb.save(png)
+
+
 def shoot(exe, d, page_html, f, png):
     with open(f, 'w') as fh:
         fh.write(page_html)
     subprocess.run([exe, '--headless', '--hide-scrollbars', '--force-device-scale-factor=1',
                     '--allow-file-access-from-files', f'--window-size={d["w"]},{d["h"]}',
                     f'--screenshot={png}', 'file://' + f], check=True, capture_output=True)
-    # App Store Connect rejects screenshots with an alpha channel: round-trip through BMP drops it.
-    subprocess.run(['sips', '-s', 'format', 'bmp', png, '--out', png + '.bmp'], check=True, capture_output=True)
-    subprocess.run(['sips', '-s', 'format', 'png', png + '.bmp', '--out', png], check=True, capture_output=True)
-    os.remove(png + '.bmp')
+    drop_alpha(png)
     print(png)
 
 
